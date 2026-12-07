@@ -1,5 +1,14 @@
 import axios from "axios";
 
+const TOKEN_KEY = "amtvm.token";
+
+/** Small wrapper so token storage lives in exactly one place. */
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
 /**
  * Single Axios instance used by every page.
  *
@@ -12,10 +21,27 @@ const api = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
-// Normalise errors so pages can display a readable message.
+// Attach the bearer token to every request when one is stored.
+api.interceptors.request.use((config) => {
+  const token = tokenStore.get();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Normalise errors, and drop an expired/invalid session automatically.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const isLoginCall = error.config?.url?.includes("/api/auth/login");
+    if (error.response?.status === 401 && !isLoginCall) {
+      tokenStore.clear();
+      if (window.location.pathname !== "/login") {
+        window.location.assign("/login");
+      }
+    }
+
     const message =
       error.response?.data?.message ??
       error.response?.data?.error ??
@@ -26,5 +52,8 @@ api.interceptors.response.use(
 );
 
 export const getHealth = () => api.get("/api/health").then((res) => res.data);
+export const login = (username, password) =>
+  api.post("/api/auth/login", { username, password }).then((res) => res.data);
+export const getMe = () => api.get("/api/auth/me").then((res) => res.data);
 
 export default api;

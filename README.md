@@ -7,7 +7,7 @@ A web-based academic certificate verification platform that assesses authenticit
 weights to reliability and availability, and produces an **explainable** trust score and
 decision.
 
-> **Status:** Phase 1 — project scaffolding and environment verification.
+> **Status:** Phase 2 — database schema, authentication and role-based access.
 
 ---
 
@@ -127,7 +127,34 @@ spring:
 
 ---
 
-## 8. Running the project
+## 8. Demo accounts (MOCK)
+
+These accounts are created automatically on first start by `DataSeeder`. They are
+**demo credentials for the prototype only** and must be changed before any real use.
+
+| Username | Password | Roles |
+|---|---|---|
+| `admin` | `Admin@123` | `ROLE_ADMIN`, `ROLE_VERIFIER` |
+| `verifier` | `Verifier@123` | `ROLE_VERIFIER` |
+
+Passwords are hashed with BCrypt before storage. Plain-text passwords are never
+written to the database or to the logs.
+
+Seeded institutions and academic records are also mock data:
+
+| Code | Name | Verification channel |
+|---|---|---|
+| `DIT` | Demo Institute of Technology | `API` |
+| `SCE` | Sample College of Engineering | `MANUAL` |
+| `MIS` | Mock Institute of Science | `NONE` |
+
+The `verification_channel` column exists so the engine can behave honestly: when no
+reliable channel exists, the correct outcome is `INCONCLUSIVE`, never a fabricated
+"verified" result.
+
+---
+
+## 9. Running the project
 
 **Backend** (port 8080):
 
@@ -150,12 +177,12 @@ Health check: http://localhost:8080/api/health
 
 ---
 
-## 9. Development phases
+## 10. Development phases
 
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Setup, scaffold, frontend ↔ backend ↔ MySQL | ✅ |
-| 2 | Schema, authentication, RBAC, mock records | ⏳ |
+| 2 | Schema, authentication, RBAC, mock records | ✅ |
 | 3 | Upload, PDFBox, OCR, QR extraction | ⏳ |
 | 4 | Evidence modules (record, QR, signature, hash, duplicate, consistency) | ⏳ |
 | 5 | AMTVM engine + unit tests | ⏳ |
@@ -164,7 +191,7 @@ Health check: http://localhost:8080/api/health
 
 ---
 
-## 10. Important limitations (stated honestly)
+## 11. Important limitations (stated honestly)
 
 1. **Mock data only.** Trusted academic records are synthetic and clearly labelled. No
    real college or university database is accessed.
@@ -179,7 +206,7 @@ Health check: http://localhost:8080/api/health
 
 ---
 
-## 11. Base paper
+## 12. Base paper
 
 Laltu Sardar, *"Fake Me If You Can: Unforgeable Digi-Physical Academic Certificates With
 Instant Verifiability"*, IEEE Access (FastVer / SFastVer).

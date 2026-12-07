@@ -24,7 +24,8 @@ spring:
       connection-timeout: 5000
 
   jpa:
-    # Phase 1: no entities yet. Phase 2 switches this to "validate" against schema.sql.
+    # schema.sql is the single source of truth for the database structure.
+    # Hibernate must never alter the schema.
     hibernate:
       ddl-auto: none
     open-in-view: false
@@ -33,6 +34,12 @@ spring:
         dialect: org.hibernate.dialect.MySQLDialect
         format_sql: true
     show-sql: false
+
+  sql:
+    init:
+      # Idempotent: every statement uses CREATE TABLE IF NOT EXISTS.
+      mode: always
+      schema-locations: classpath:db/schema.sql
 
   servlet:
     multipart:
@@ -47,6 +54,12 @@ server:
 app:
   cors:
     allowed-origins: http://localhost:5173
+  jwt:
+    # Must be supplied by application-local.yml (or the JWT_SECRET environment variable).
+    # The application refuses to start without it - see JwtService.
+    secret: ${JWT_SECRET:}
+    # 8 hours: long enough for a demo session, short enough to expire.
+    expiration-minutes: 480
 
 logging:
   level:
