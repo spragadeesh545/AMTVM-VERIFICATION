@@ -77,9 +77,19 @@ app:
   extraction:
     # How many pages to render for QR decoding / OCR.
     max-pages: 3
-    render-dpi: 200
+    # 300 DPI: some QR patterns decode at 150 and 300 but not at 200, and OCR
+    # accuracy improves. The cost is a larger in-memory page image.
+    render-dpi: 300
     # If PDF text is shorter than this, the page is treated as scanned and OCR is used.
     min-text-length: 40
+  evaluation:
+    # Off by default. The offline runner starts with --app.evaluation.enabled=true.
+    enabled: false
+    # Optional: verify one file instead of the labelled dataset.
+    # --app.evaluation.file=C:\path\to\certificate.pdf
+    file: ${EVAL_FILE:}
+    dataset-dir: ${EVAL_DATASET_DIR:../sample-data/evaluation}
+    docs-dir: ${EVAL_DOCS_DIR:../docs}
 
 logging:
   level:

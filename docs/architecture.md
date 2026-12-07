@@ -69,6 +69,7 @@ Academic Record Comparison      Document Integrity Checks
 | 10 | Verification Report | `verification` | Explainable report generation |
 | 11 | Verification History | `verification` | Request history and retrieval |
 | 12 | Institution & Record Management | `institution`, `academicrecord` | Mock institutions and records |
+| 13 | Evaluation Harness | `evaluation`, `tools` | Labelled dataset, baseline comparison, metrics |
 
 ## 3. Design rules
 
@@ -241,13 +242,90 @@ whole file. The layout is deliberately compact so the full result fits on one pa
 Reports are stored under `backend/reports/generated/`, which is git-ignored because it
 contains student data.
 
-## 7. Database tables (Phase 2)
+## 7. Evaluation harness (implemented in Phase 7)
+
+The evaluation is an **offline** tool, not part of the request flow. It is enabled with
+`--app.evaluation.enabled=true`, runs after the data seeder, writes the results, and exits.
+
+### 7.1 What it does
+
+1. Clears verification history so the duplicate check starts from a known state.
+2. Generates any missing files in `sample-data/evaluation/`.
+3. Uploads and verifies every labelled document through the real services.
+4. Computes metrics for AMTVM and three baselines.
+5. Writes `docs/evaluation-results.md` and `docs/evaluation-cases.csv`.
+6. Clears the evaluation data again, leaving the demo database clean.
+
+To check a **single personal file** without changing the labelled set, pass
+`--app.evaluation.file=<path>`. The runner then uploads and verifies only that file,
+prints the decision and all seven evidence results, and leaves the published metrics
+untouched. History is still reset before and after, so the duplicate check starts clean.
+
+### 7.2 Dataset
+
+18 synthetic documents, 17 scored:
+
+| Group | Cases |
+|---|---|
+| Genuine | Three DIT certificates, a no-QR case, an OCR scan, an SCE manual-channel issuer |
+| Fraudulent | CGPA, name, year, course, department and register changes; corrupted signature; swapped QR; impossible CGPA |
+| Unverifiable | Unknown register; issuer with no verification channel |
+| Behaviour only | Exact duplicate (reported, not scored) |
+
+PDF pages are rendered at **300 DPI** for QR decoding and OCR. The evaluation found that
+some QR patterns decode at 150 and 300 DPI but not at 200, so 300 is the safe default.
+
+### 7.3 Baselines
+
+| Method | What it uses | What it leaves out |
+|---|---|---|
+| **AMTVM** | All seven sources, adaptive weights, conflict caps, decision order | — |
+| QR and signature only | QR payload and issuer signature | Printed fields, record, text quality, consistency |
+| Plain weighted average | All sources with the base weights | Adaptive weighting and conflict caps |
+| Trusted record only | The institution's academic record | QR, signature, hash, text quality, consistency |
+
+### 7.4 Metrics
+
+The positive class is **fraudulent**, because a false accept is the dangerous error:
+
+- `TP` forged rejected, `FP` genuine rejected, `TN` genuine accepted, `FN` forged accepted.
+- `precision = TP / (TP + FP)`, `recall = TP / (TP + FN)`, `F1 = 2PR / (P + R)`.
+- `accuracy = (TP + TN) / total`.
+- `false accept = FN / (FN + TP)`; `false reject = FP / (FP + TN)`.
+
+The three-class view (`GENUINE` / `FRAUDULENT` / `UNVERIFIABLE`) is a confusion matrix.
+Unverifiable cases are excluded from the binary table but included in the three-class view.
+
+### 7.5 Results
+
+| Method | Precision | Recall | F1 | Accuracy | False accepts | False rejects |
+|---|---:|---:|---:|---:|---:|---:|
+| **AMTVM** | 100.0% | 100.0% | 100.0% | 100.0% | 0 | 0 |
+| QR and signature only | 60.0% | 33.3% | 42.9% | 46.7% | 6 | 2 |
+| Plain weighted average | 100.0% | 11.1% | 20.0% | 46.7% | 8 | 0 |
+| Trusted record only | 100.0% | 77.8% | 87.5% | 86.7% | 2 | 0 |
+
+The full per-case table, confusion matrix and limitations are in
+`docs/evaluation-results.md`. The set is small and targeted, so these numbers are a
+sanity check on the rules, not a claim of real-world accuracy.
+
+### 7.6 Why the baselines fail
+
+- **QR + signature only** accepts any document whose QR was copied unchanged, so every
+  field-tampering case passes. It also rejects genuine documents whose QR or signature is
+  unavailable.
+- **Plain weighted average** lets six agreeing checks outvote one decisive contradiction.
+  It catches only the cases where enough sources fail at once.
+- **Trusted record only** accepts a forged payload when the printed fields match, because
+  it never checks the signature or the QR.
+
+## 8. Database tables (Phase 2)
 
 `users`, `roles`, `institutions`, `academic_records`, `certificates`,
 `verification_requests`, `evidence_results`, `trust_vectors`, `verification_reports`,
 `audit_logs`.
 
-## 8. Security posture
+## 9. Security posture
 
 - Passwords hashed with BCrypt; never stored or logged in plain text.
 - Role-based access control: `ROLE_ADMIN`, `ROLE_VERIFIER`.

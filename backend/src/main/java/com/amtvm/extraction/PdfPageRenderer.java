@@ -30,7 +30,7 @@ public class PdfPageRenderer {
     private final int dpi;
 
     public PdfPageRenderer(@Value("${app.extraction.max-pages:3}") int maxPages,
-                           @Value("${app.extraction.render-dpi:200}") int dpi) {
+                           @Value("${app.extraction.render-dpi:300}") int dpi) {
         this.maxPages = Math.max(1, maxPages);
         this.dpi = Math.max(72, dpi);
     }

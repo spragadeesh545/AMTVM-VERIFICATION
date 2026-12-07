@@ -1,0 +1,19 @@
+id,file,category,expected,decision,score,confidence,coverage,conflicts,scored,correct
+G01,genuine_arun.pdf,Genuine DIT certificate,GENUINE,VERIFIED,1.0000,1.0000,1.0000,0,true,true
+G02,genuine_divya.pdf,Genuine DIT certificate,GENUINE,VERIFIED,1.0000,1.0000,1.0000,0,true,true
+G03,genuine_rahul.pdf,Genuine DIT certificate,GENUINE,VERIFIED,1.0000,1.0000,1.0000,0,true,true
+G04,genuine_no_qr.pdf,"Genuine, no QR code",GENUINE,VERIFIED,1.0000,0.7300,0.7300,0,true,true
+G05,genuine_scanned.png,Genuine scan (OCR),GENUINE,VERIFIED,0.9932,1.0000,1.0000,0,true,true
+G06,genuine_sce.pdf,"Genuine, manual-channel issuer",GENUINE,VERIFIED,1.0000,0.8500,0.8500,0,true,true
+F01,fraud_cgpa.pdf,CGPA altered,FRAUDULENT,SUSPICIOUS,0.4500,0.7000,1.0000,1,true,true
+F02,fraud_name.pdf,Name altered,FRAUDULENT,REQUIRES_MANUAL_REVIEW,0.7000,0.7000,1.0000,1,true,true
+F03,fraud_year.pdf,Passing year altered,FRAUDULENT,SUSPICIOUS,0.4500,0.7000,1.0000,1,true,true
+F04,fraud_course.pdf,Course altered,FRAUDULENT,REQUIRES_MANUAL_REVIEW,0.7000,0.7000,1.0000,1,true,true
+F05,fraud_department.pdf,Department altered,FRAUDULENT,REQUIRES_MANUAL_REVIEW,0.7000,0.7000,1.0000,1,true,true
+F06,fraud_register_other.pdf,Register number swapped,FRAUDULENT,SUSPICIOUS,0.2500,0.5000,1.0000,3,true,true
+F07,fraud_signature.pdf,Corrupted signature,FRAUDULENT,SUSPICIOUS,0.2000,0.7000,1.0000,1,true,true
+F08,fraud_qr_register.pdf,QR contradicts the document,FRAUDULENT,REQUIRES_MANUAL_REVIEW,0.7000,0.7000,1.0000,1,true,true
+F09,fraud_consistency.pdf,Impossible CGPA,FRAUDULENT,SUSPICIOUS,0.4500,0.7000,1.0000,1,true,true
+U01,unverifiable_unknown_register.pdf,Unknown register number,UNVERIFIABLE,INCONCLUSIVE,0.9536,0.7000,0.7000,0,true,true
+U02,unverifiable_issuer_none.pdf,Issuer has no verification channel,UNVERIFIABLE,INCONCLUSIVE,1.0000,0.8500,0.8500,0,true,true
+B01,genuine_duplicate.pdf,Duplicate of G01,GENUINE,REQUIRES_MANUAL_REVIEW,0.8400,1.0000,1.0000,0,false,

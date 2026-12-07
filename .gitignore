@@ -44,6 +44,8 @@ temp/
 # ---- Runtime output ----
 logs/
 **/reports/generated/
+# Local single-file evaluation output (regenerate with the runner)
+sample-data/my-certificate/offline-check-*.txt
 
 # ---- OS ----
 Thumbs.db

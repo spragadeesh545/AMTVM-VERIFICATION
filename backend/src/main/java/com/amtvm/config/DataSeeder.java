@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ import com.amtvm.user.UserRepository;
  * restart.</p>
  */
 @Component
+@Order(1)
 public class DataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
@@ -104,6 +106,9 @@ public class DataSeeder implements ApplicationRunner {
                 "B.E. Computer Science", "Computer Science", new BigDecimal("9.10"), 2025, "DIT-2025-0002"));
         academicRecordRepository.save(new AcademicRecord(dit, "21EC010", "Rahul Menon",
                 "B.E. Electronics and Communication", "Electronics", new BigDecimal("7.95"), 2024, "DIT-2024-0010"));
+        // Extra demo record for the personal certificate walkthrough.
+        academicRecordRepository.save(new AcademicRecord(dit, "21CS099", "Pragadeesh",
+                "B.E. Computer Science", "Computer Science", new BigDecimal("8.90"), 2025, "DIT-2025-0099"));
 
         academicRecordRepository.save(new AcademicRecord(sce, "22ME045", "Priya S",
                 "B.E. Mechanical Engineering", "Mechanical", new BigDecimal("8.25"), 2025, "SCE-2025-0045"));
@@ -113,6 +118,6 @@ public class DataSeeder implements ApplicationRunner {
         academicRecordRepository.save(new AcademicRecord(mis, "20CS100", "Sneha M",
                 "B.Sc Computer Science", "Computer Science", new BigDecimal("8.05"), 2024, "MIS-2024-0100"));
 
-        log.info("Seeded 3 MOCK institutions and 6 MOCK academic records");
+        log.info("Seeded 3 MOCK institutions and 7 MOCK academic records");
     }
 }
