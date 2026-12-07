@@ -1,0 +1,190 @@
+# AMTVM — Adaptive Multi-Evidence Trust Vector Model
+
+**An Intelligent Framework for Certificate Authenticity Verification Using Adaptive Multi-Evidence Trust Vector Modeling**
+
+A web-based academic certificate verification platform that assesses authenticity using
+*multiple independent evidence sources*, detects conflicts between them, adapts evidence
+weights to reliability and availability, and produces an **explainable** trust score and
+decision.
+
+> **Status:** Phase 1 — project scaffolding and environment verification.
+
+---
+
+## 1. The problem
+
+Existing certificate verification usually trusts a single signal — a QR code scans, a
+signature validates, or a database lookup matches. Each of those can fail independently,
+and none of them catches academic data that was altered *before* the certificate was issued.
+
+AMTVM treats verification as **evidence fusion**:
+
+- a valid signature proves **who signed the content**, not that the content was **correct**;
+- a present QR code proves **a link exists**, not that the record behind it is genuine;
+- therefore a single passing check must never automatically produce `VERIFIED`.
+
+---
+
+## 2. Evidence sources
+
+| Evidence | Question it answers |
+|---|---|
+| Academic record comparison | Do the claimed details match an independent trusted record? |
+| OCR extraction | What does the document actually say? |
+| QR code | Does the document carry issuer-linked data? |
+| Digital signature | Was the content signed by the issuer's key? |
+| SHA-256 fingerprint / duplicate check | Has this exact file been seen before? |
+| Document consistency | Does the document show modification indicators? |
+
+Missing evidence reduces **confidence**; it is never treated as proof of fraud.
+
+---
+
+## 3. Decisions
+
+| Decision | Meaning |
+|---|---|
+| `VERIFIED` | Strong, consistent, sufficiently independent evidence |
+| `SUSPICIOUS` | Significant mismatch, tampering, or contradiction |
+| `INCONCLUSIVE` | Not enough reliable evidence available |
+| `REQUIRES MANUAL REVIEW` | An authorised person must review the evidence |
+
+---
+
+## 4. Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite, React Router, Axios, CSS3 |
+| Backend | Java 21, Spring Boot 3.5, Spring Web, Spring Data JPA, Spring Security, Maven |
+| Database | MySQL 8 |
+| Extraction | Apache PDFBox, Tesseract OCR (Tess4J), ZXing |
+| Integrity | Java Cryptography API, SHA-256 |
+
+No blockchain, no MongoDB, no IoT, no microservices.
+
+---
+
+## 5. Repository structure
+
+```
+AMTVM-VERIFICATION/
+├── backend/                 Spring Boot REST API (modular monolith)
+│   └── src/main/java/com/amtvm/
+│       ├── config/          CORS, beans
+│       ├── common/          health, shared utilities
+│       ├── auth/            (Phase 2) login, JWT
+│       ├── user/            (Phase 2) users & roles
+│       ├── institution/     (Phase 2) institutions
+│       ├── academicrecord/  (Phase 2) trusted mock records
+│       ├── certificate/     (Phase 3) upload & safe storage
+│       ├── extraction/      (Phase 3) PDFBox, OCR, ZXing
+│       ├── evidence/        (Phase 4) one class per evidence source
+│       ├── engine/          (Phase 5) AMTVM — pure Java, no Spring/JPA
+│       ├── verification/    (Phase 4–6) orchestration & history
+│       └── report/          (Phase 6) PDF report generation
+├── frontend/                React single-page application
+│   └── src/
+│       ├── api/             Axios client
+│       ├── auth/            (Phase 2) context & route guards
+│       ├── components/      shared UI
+│       └── pages/           Login, Dashboard, Upload, Processing, Result, History, Admin
+├── docs/                    architecture, AMTVM model, test plan
+└── sample-data/             synthetic certificates & mock academic records
+```
+
+---
+
+## 6. Prerequisites (Windows 11)
+
+| Tool | Version | Verify |
+|---|---|---|
+| JDK | 21 (Temurin) | `java -version` |
+| Maven | 3.9+ | `mvn -version` |
+| Node.js | 20+ | `node -v` |
+| MySQL | 8.0+ | `mysql --version` |
+| Tesseract OCR | 5.x (with `eng`) | `tesseract --version` |
+
+---
+
+## 7. Database setup
+
+```sql
+CREATE DATABASE amtvm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'amtvm_user'@'localhost' IDENTIFIED BY 'your-password';
+GRANT ALL PRIVILEGES ON amtvm.* TO 'amtvm_user'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Then create `backend/src/main/resources/application-local.yml` (git-ignored):
+
+```yaml
+spring:
+  datasource:
+    username: amtvm_user
+    password: "your-password"
+```
+
+---
+
+## 8. Running the project
+
+**Backend** (port 8080):
+
+```powershell
+cd backend
+mvn spring-boot:run
+```
+
+**Frontend** (port 5173):
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 — the dashboard shows live backend and database status.
+
+Health check: http://localhost:8080/api/health
+
+---
+
+## 9. Development phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Setup, scaffold, frontend ↔ backend ↔ MySQL | ✅ |
+| 2 | Schema, authentication, RBAC, mock records | ⏳ |
+| 3 | Upload, PDFBox, OCR, QR extraction | ⏳ |
+| 4 | Evidence modules (record, QR, signature, hash, duplicate, consistency) | ⏳ |
+| 5 | AMTVM engine + unit tests | ⏳ |
+| 6 | Result page, explainable report, history | ⏳ |
+| 7 | Test dataset, comparison, evaluation metrics | ⏳ |
+
+---
+
+## 10. Important limitations (stated honestly)
+
+1. **Mock data only.** Trusted academic records are synthetic and clearly labelled. No
+   real college or university database is accessed.
+2. **No institutional API integration.** If no trusted source is available, the system
+   returns `INCONCLUSIVE — ISSUER VERIFICATION UNAVAILABLE`. It never fabricates a
+   trusted record to force a result.
+3. **The trust score is not proof.** It represents the strength of *available* evidence,
+   not mathematical certainty that a document is genuine.
+4. **Digital signature scope.** Signatures are verified with the Java Cryptography API
+   against a mock issuer key. Full PAdES/PKCS#7 PDF signature validation is out of scope
+   for the prototype.
+
+---
+
+## 11. Base paper
+
+Laltu Sardar, *"Fake Me If You Can: Unforgeable Digi-Physical Academic Certificates With
+Instant Verifiability"*, IEEE Access (FastVer / SFastVer).
+
+AMTVM is **not** a replacement for cryptographic verification. It adds an adaptive,
+multi-evidence assessment layer on top of it — targeting the paper's acknowledged gaps:
+the quasi-honest Local Authority assumption, pre-issuance data manipulation, and
+real-world heterogeneous integration.

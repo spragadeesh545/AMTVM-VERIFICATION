@@ -1,0 +1,11 @@
+# Normalise line endings so Windows checkouts don't produce noisy diffs.
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.jar binary
+*.xlsx binary
+*.docx binary
