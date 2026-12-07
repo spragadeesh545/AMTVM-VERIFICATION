@@ -2,6 +2,7 @@ package com.amtvm.verification;
 
 import java.math.BigDecimal;
 import java.nio.file.Paths;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -28,17 +29,23 @@ import com.amtvm.extraction.ExtractedFields;
 import com.amtvm.extraction.ExtractionResult;
 import com.amtvm.institution.Institution;
 import com.amtvm.institution.InstitutionRepository;
+import com.amtvm.trust.Conflict;
+import com.amtvm.trust.TrustEngine;
+import com.amtvm.trust.TrustVector;
+import com.amtvm.trust.TrustWeights;
 import com.amtvm.user.User;
 import com.amtvm.user.UserRepository;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * Runs all evidence modules for one uploaded certificate and stores the findings.
+ * Runs all evidence modules for one uploaded certificate, asks the trust engine for a
+ * decision, and stores both the findings and the reasoning.
  *
  * <p>This service does the orchestration only: load the document, gather reference
- * data, hand a single {@link EvidenceContext} to every module, persist the results.
- * The modules themselves contain the judgement.</p>
+ * data, hand a single {@link EvidenceContext} to every module, pass the results to the
+ * engine, persist everything. The judgement lives in the evidence modules and the
+ * {@link TrustEngine}, both of which are pure and unit tested.</p>
  */
 @Service
 public class VerificationService {
@@ -52,6 +59,8 @@ public class VerificationService {
     private final AcademicRecordRepository academicRecordRepository;
     private final VerificationRequestRepository requestRepository;
     private final EvidenceRecordRepository evidenceRepository;
+    private final TrustVectorRecordRepository trustVectorRepository;
+    private final TrustEngine trustEngine;
     private final List<EvidenceModule> modules;
     private final ObjectMapper objectMapper;
 
@@ -62,6 +71,8 @@ public class VerificationService {
                                AcademicRecordRepository academicRecordRepository,
                                VerificationRequestRepository requestRepository,
                                EvidenceRecordRepository evidenceRepository,
+                               TrustVectorRecordRepository trustVectorRepository,
+                               TrustEngine trustEngine,
                                List<EvidenceModule> modules,
                                ObjectMapper objectMapper) {
         this.certificateRepository = certificateRepository;
@@ -71,6 +82,8 @@ public class VerificationService {
         this.academicRecordRepository = academicRecordRepository;
         this.requestRepository = requestRepository;
         this.evidenceRepository = evidenceRepository;
+        this.trustVectorRepository = trustVectorRepository;
+        this.trustEngine = trustEngine;
         this.modules = modules;
         this.objectMapper = objectMapper;
     }
@@ -117,25 +130,41 @@ public class VerificationService {
                 priorUploads);
 
         List<EvidenceResult> results = runModules(context);
+        TrustVector vector = trustEngine.evaluate(results, context);
 
         VerificationRequest request = requestRepository.save(
                 new VerificationRequest(certificate, user, institution, registerNumber));
-        request.setStatus("EVIDENCE_COLLECTED");
+        request.setStatus("COMPLETED");
+        request.setDecision(vector.decision().name());
+        request.setTrustScore(BigDecimal.valueOf(vector.score()));
+        request.setConfidence(BigDecimal.valueOf(vector.confidence()));
+        request.setCompletedAt(LocalDateTime.now());
         requestRepository.save(request);
 
         for (EvidenceResult result : results) {
+            double share = vector.weightShare().getOrDefault(result.type(), 0.0);
             evidenceRepository.save(new EvidenceRecord(
                     request.getId(),
                     result.type().name(),
                     result.available(),
                     result.status().name(),
                     BigDecimal.valueOf(result.trustValue()),
-                    null,
+                    BigDecimal.valueOf(round(share)),
                     result.explanation(),
                     toJson(result.details())));
         }
 
-        return toResponse(request, results);
+        trustVectorRepository.save(new TrustVectorRecord(
+                request.getId(),
+                toJson(vectorPayload(vector)),
+                toJson(conflictPayload(vector)),
+                toJson(TrustWeights.base()),
+                BigDecimal.valueOf(vector.score()),
+                BigDecimal.valueOf(vector.confidence()),
+                vector.decision().name(),
+                TrustEngine.MODEL_VERSION));
+
+        return toResponse(request, results, vector);
     }
 
     @Transactional(readOnly = true)
@@ -147,6 +176,10 @@ public class VerificationService {
                 .findByIdAndRequestedById(requestId, user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Verification " + requestId + " was not found."));
 
+        TrustVectorRecord stored = trustVectorRepository.findByVerificationRequestId(requestId).orElse(null);
+        Map<String, Object> vectorJson = stored == null ? Map.of() : fromJson(stored.getVectorJson());
+        Map<String, Object> weightShare = asMap(vectorJson.get("weightShare"));
+
         List<EvidenceView> evidence = new ArrayList<>();
         for (EvidenceRecord row : evidenceRepository.findByVerificationRequestIdOrderByIdAsc(requestId)) {
             evidence.add(new EvidenceView(
@@ -154,9 +187,14 @@ public class VerificationService {
                     row.isAvailable(),
                     row.getStatus(),
                     row.getTrustValue() == null ? 0.0 : row.getTrustValue().doubleValue(),
+                    row.getWeight() == null ? 0.0 : row.getWeight().doubleValue(),
                     row.getExplanation(),
                     fromJson(row.getDetails())));
         }
+
+        List<ConflictView> conflicts = stored == null
+                ? List.of()
+                : conflictsFrom(stored.getConflictsJson());
 
         Institution institution = request.getInstitution();
         return new VerificationResponse(
@@ -170,6 +208,10 @@ public class VerificationService {
                 request.getDecision(),
                 request.getTrustScore() == null ? null : request.getTrustScore().doubleValue(),
                 request.getConfidence() == null ? null : request.getConfidence().doubleValue(),
+                asDouble(vectorJson.get("coverage")),
+                asString(vectorJson.get("reason")),
+                stored == null ? TrustEngine.MODEL_VERSION : stored.getModelVersion(),
+                conflicts,
                 request.getCreatedAt(),
                 evidence);
     }
@@ -243,15 +285,24 @@ public class VerificationService {
         return null;
     }
 
-    private VerificationResponse toResponse(VerificationRequest request, List<EvidenceResult> results) {
+    private VerificationResponse toResponse(VerificationRequest request, List<EvidenceResult> results,
+                                            TrustVector vector) {
         List<EvidenceView> evidence = results.stream()
                 .map(result -> new EvidenceView(
                         result.type().name(),
                         result.available(),
                         result.status().name(),
                         round(result.trustValue()),
+                        round(vector.weightShare().getOrDefault(result.type(), 0.0)),
                         result.explanation(),
                         result.details()))
+                .toList();
+
+        List<ConflictView> conflicts = vector.conflicts().stream()
+                .map(conflict -> new ConflictView(
+                        conflict.field(),
+                        conflict.severity().name(),
+                        conflict.message()))
                 .toList();
 
         Institution institution = request.getInstitution();
@@ -263,18 +314,46 @@ public class VerificationService {
                 institution == null ? null : institution.getName(),
                 institution == null ? null : institution.getVerificationChannel().name(),
                 request.getStatus(),
-                request.getDecision(),
-                request.getTrustScore() == null ? null : request.getTrustScore().doubleValue(),
-                request.getConfidence() == null ? null : request.getConfidence().doubleValue(),
+                vector.decision().name(),
+                vector.score(),
+                vector.confidence(),
+                vector.coverage(),
+                vector.reason(),
+                TrustEngine.MODEL_VERSION,
+                conflicts,
                 request.getCreatedAt(),
                 evidence);
     }
 
-    private String toJson(Map<String, Object> details) {
+    private Map<String, Object> vectorPayload(TrustVector vector) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("score", vector.score());
+        payload.put("confidence", vector.confidence());
+        payload.put("coverage", vector.coverage());
+        payload.put("reason", vector.reason());
+        payload.put("recordConfirmed", vector.recordConfirmed());
+        payload.put("trustValues", vector.trustValues());
+        payload.put("weightShare", vector.weightShare());
+        return payload;
+    }
+
+    private List<Map<String, Object>> conflictPayload(TrustVector vector) {
+        List<Map<String, Object>> payload = new ArrayList<>();
+        for (Conflict conflict : vector.conflicts()) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("field", conflict.field());
+            entry.put("severity", conflict.severity().name());
+            entry.put("message", conflict.message());
+            payload.add(entry);
+        }
+        return payload;
+    }
+
+    private String toJson(Object value) {
         try {
-            return objectMapper.writeValueAsString(details == null ? Map.of() : details);
+            return objectMapper.writeValueAsString(value == null ? Map.of() : value);
         } catch (Exception ex) {
-            log.warn("Could not serialise evidence details: {}", ex.getMessage());
+            log.warn("Could not serialise engine output: {}", ex.getMessage());
             return "{}";
         }
     }
@@ -289,6 +368,39 @@ public class VerificationService {
         } catch (Exception ex) {
             return Map.of();
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<ConflictView> conflictsFrom(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            List<Map<String, Object>> rows = objectMapper.readValue(json, List.class);
+            List<ConflictView> conflicts = new ArrayList<>();
+            for (Map<String, Object> row : rows) {
+                conflicts.add(new ConflictView(
+                        asString(row.get("field")),
+                        asString(row.get("severity")),
+                        asString(row.get("message"))));
+            }
+            return conflicts;
+        } catch (Exception ex) {
+            return List.of();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> asMap(Object value) {
+        return value instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of();
+    }
+
+    private Double asDouble(Object value) {
+        return value instanceof Number number ? number.doubleValue() : null;
+    }
+
+    private String asString(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 
     private boolean notBlank(String value) {

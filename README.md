@@ -7,7 +7,7 @@ A web-based academic certificate verification platform that assesses authenticit
 weights to reliability and availability, and produces an **explainable** trust score and
 decision.
 
-> **Status:** Phase 4 — multi-evidence collection (seven independent checks).
+> **Status:** Phase 5 — adaptive multi-evidence trust scoring.
 
 ---
 
@@ -224,12 +224,72 @@ guessing.
 Signatures use **Ed25519** through the Java Crypto API. The prototype ships a clearly
 labelled demo key for the mock issuer `DIT` only; it is not a real issuer key.
 
-Run the evidence unit tests with:
+Run the unit tests with:
 
 ```powershell
 cd backend
 mvn test
 ```
+
+### Trust model (Phase 5)
+
+The seven trust values are combined by `com.amtvm.trust.TrustEngine`. It is a pure
+function: no database, no network, no clock, so every rule is unit tested.
+
+**Base votes** — issuer evidence outranks self-generated evidence:
+
+| Source | Vote | | Source | Vote |
+|---|---|---|---|---|
+| `ACADEMIC_RECORD` | 0.30 | | `HASH` | 0.10 |
+| `SIGNATURE` | 0.15 | | `OCR_TEXT` | 0.10 |
+| `CONSISTENCY` | 0.13 | | `DUPLICATE` | 0.10 |
+| `QR_CODE` | 0.12 | | **Total** | **1.00** |
+
+**Two adaptations**
+
+1. Unusable sources lose their vote; the rest are renormalised. The share that was
+   usable is reported as **coverage**.
+2. The record and QR checks read OCR text, so poor OCR scales their vote down by
+   `0.5 + 0.5 × t_ocr`.
+
+**Contradictions cap the score.** An average lets six agreeing checks outvote one
+proven falsehood, so a conflict caps the result instead:
+
+| Severity | Cause | Cap |
+|---|---|---|
+| `HARD_FAIL` | broken signature or altered stored file | 0.20 |
+| `CRITICAL` | CGPA, passing year or register number mismatch | 0.45 |
+| `MAJOR` | name, course, department or QR disagreement | 0.70 |
+
+A repeated file subtracts 0.08. Without the cap, the tampered-CGPA sample would score
+0.925 and wrongly pass.
+
+**Decisions**
+
+| Condition | Decision |
+|---|---|
+| Broken signature/hash, or a critical contradiction | `SUSPICIOUS` |
+| Material contradiction that could be a reading error | `REQUIRES MANUAL REVIEW` |
+| No trustworthy issuer source | `INCONCLUSIVE — ISSUER VERIFICATION UNAVAILABLE` |
+| Issuer known but holds no record for the certificate | `INCONCLUSIVE — NO TRUSTED RECORD` |
+| Less than 40% of the evidence usable | `INCONCLUSIVE` |
+| Score ≥ 0.85, confidence ≥ 0.70, record confirms | `VERIFIED` |
+| Anything else | `REQUIRES MANUAL REVIEW` |
+
+`VERIFIED` requires the issuer's own record, so **a valid QR code and signature alone
+can never verify a certificate**.
+
+Measured on the sample set:
+
+| File | Score | Confidence | Decision |
+|---|---|---|---|
+| `original_arun_kumar.pdf` | 1.00 | 1.00 | `VERIFIED` |
+| `tampered_cgpa_arun.pdf` | 0.45 | 0.70 | `SUSPICIOUS` |
+| `tampered_name_arun.pdf` | 0.70 | 0.70 | `REQUIRES MANUAL REVIEW` |
+| `no_qr_arun.pdf` | 1.00 | 0.73 | `VERIFIED` |
+| `unknown_register_arun.pdf` | 0.95 | 0.70 | `INCONCLUSIVE` |
+| `scanned_arun_kumar.png` | 0.99 | 1.00 | `VERIFIED` |
+| `duplicate_original.pdf` | 0.84 | 1.00 | `REQUIRES MANUAL REVIEW` |
 
 ### Sample certificates
 
@@ -269,7 +329,7 @@ Extraction notes:
 | 2 | Schema, authentication, RBAC, mock records | ✅ |
 | 3 | Upload, PDFBox, OCR, QR extraction | ✅ |
 | 4 | Evidence modules (record, QR, signature, hash, duplicate, consistency) | ✅ |
-| 5 | AMTVM engine + unit tests | ⏳ |
+| 5 | AMTVM engine + unit tests | ✅ |
 | 6 | Result page, explainable report, history | ⏳ |
 | 7 | Test dataset, comparison, evaluation metrics | ⏳ |
 

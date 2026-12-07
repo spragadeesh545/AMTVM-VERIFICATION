@@ -12,6 +12,13 @@ const FIELD_LABELS = [
   ["certificateId", "Certificate ID"],
 ];
 
+const DECISION_LABELS = {
+  VERIFIED: "VERIFIED",
+  SUSPICIOUS: "SUSPICIOUS",
+  INCONCLUSIVE: "INCONCLUSIVE",
+  REQUIRES_MANUAL_REVIEW: "REQUIRES MANUAL REVIEW",
+};
+
 function formatBytes(bytes) {
   if (!bytes && bytes !== 0) return "—";
   if (bytes < 1024) return `${bytes} B`;
@@ -234,12 +241,40 @@ export default function UploadPage() {
               </div>
 
               {verification && (
+                <div className={`decision decision-${verification.decision.toLowerCase()}`}>
+                  <div className="decision-head">
+                    <span className="decision-label">
+                      {DECISION_LABELS[verification.decision] ?? verification.decision}
+                    </span>
+                    <span className="decision-numbers">
+                      score {verification.trustScore?.toFixed(2) ?? "—"}
+                      {" · "}confidence {verification.confidence?.toFixed(2) ?? "—"}
+                      {" · "}evidence {Math.round((verification.coverage ?? 0) * 100)}%
+                    </span>
+                  </div>
+                  <p className="decision-reason">{verification.reason}</p>
+                  {verification.conflicts?.length > 0 && (
+                    <ul className="conflict-list">
+                      {verification.conflicts.map((conflict) => (
+                        <li key={conflict.field}>
+                          <strong>{conflict.severity.replaceAll("_", " ")}</strong>
+                          {" — "}
+                          {conflict.message}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {verification && (
                 <table className="evidence-table">
                   <thead>
                     <tr>
                       <th>Check</th>
                       <th>Result</th>
                       <th>Trust</th>
+                      <th>Vote</th>
                       <th>Why</th>
                     </tr>
                   </thead>
@@ -253,6 +288,9 @@ export default function UploadPage() {
                           </span>
                         </td>
                         <td className="trust-cell">{item.trustValue.toFixed(2)}</td>
+                        <td className="trust-cell">
+                          {item.weight > 0 ? `${Math.round(item.weight * 100)}%` : "—"}
+                        </td>
                         <td className="muted">{item.explanation}</td>
                       </tr>
                     ))}
@@ -263,7 +301,7 @@ export default function UploadPage() {
               {verification && (
                 <p className="muted small">
                   Request #{verification.requestId} · register {verification.registerNumber ?? "unknown"} ·
-                  institution {verification.institutionCode ?? "unknown"} · scoring arrives in Phase 5
+                  institution {verification.institutionCode ?? "unknown"} · model {verification.modelVersion}
                 </p>
               )}
             </section>
@@ -277,7 +315,7 @@ export default function UploadPage() {
       </main>
 
       <footer className="footer">
-        <span>AMTVM · Phase 4 · Evidence collection — scoring arrives in Phase 5</span>
+        <span>AMTVM · Phase 5 · Adaptive multi-evidence trust scoring</span>
       </footer>
     </div>
   );
