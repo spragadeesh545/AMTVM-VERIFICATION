@@ -1,0 +1,212 @@
+import { useRef, useState } from "react";
+import api from "../api/client";
+import AppHeader from "../components/AppHeader";
+
+const FIELD_LABELS = [
+  ["studentName", "Student name"],
+  ["registerNumber", "Register number"],
+  ["course", "Course"],
+  ["department", "Department"],
+  ["cgpa", "CGPA"],
+  ["passingYear", "Year of passing"],
+  ["certificateId", "Certificate ID"],
+];
+
+function formatBytes(bytes) {
+  if (!bytes && bytes !== 0) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export default function UploadPage() {
+  const [file, setFile] = useState(null);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef(null);
+
+  function pick(selected) {
+    setResult(null);
+    setError(null);
+    setFile(selected ?? null);
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setDragging(false);
+    const dropped = event.dataTransfer.files?.[0];
+    if (dropped) pick(dropped);
+  }
+
+  async function handleUpload(event) {
+    event.preventDefault();
+    if (!file) return;
+
+    setBusy(true);
+    setError(null);
+    setResult(null);
+
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const { data } = await api.post("/api/certificates", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      setResult(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const extraction = result?.extraction;
+
+  return (
+    <div className="page">
+      <AppHeader />
+
+      <main className="content">
+        <section className="hero">
+          <h2>Upload a certificate</h2>
+          <p>
+            PDF, PNG or JPG up to 10 MB. The file is validated by its actual content, stored
+            under a generated name, fingerprinted with SHA-256, then read with PDFBox and
+            OCR. No file is executed or trusted by its extension alone.
+          </p>
+        </section>
+
+        <form className="card" onSubmit={handleUpload}>
+          <div
+            className={`dropzone ${dragging ? "dropzone-active" : ""}`}
+            onClick={() => inputRef.current?.click()}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") inputRef.current?.click();
+            }}
+          >
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg"
+              onChange={(event) => pick(event.target.files?.[0])}
+              hidden
+            />
+            {file ? (
+              <>
+                <strong>{file.name}</strong>
+                <span className="muted small">{formatBytes(file.size)} · click to change</span>
+              </>
+            ) : (
+              <>
+                <strong>Click to choose a file</strong>
+                <span className="muted small">or drag and drop it here</span>
+              </>
+            )}
+          </div>
+
+          {error && <p className="form-error" role="alert">{error}</p>}
+
+          <div className="actions">
+            <button className="btn" type="submit" disabled={!file || busy}>
+              {busy ? "Extracting…" : "Upload and extract"}
+            </button>
+          </div>
+        </form>
+
+        {result && (
+          <>
+            <section className="grid">
+              <article className="card">
+                <h3>Document</h3>
+                <dl className="kv">
+                  <dt>Certificate #</dt>
+                  <dd>{result.id}</dd>
+                  <dt>File</dt>
+                  <dd>{result.originalFilename}</dd>
+                  <dt>Type</dt>
+                  <dd>{result.contentType}</dd>
+                  <dt>Size</dt>
+                  <dd>{formatBytes(result.fileSize)}</dd>
+                  <dt>Duplicate</dt>
+                  <dd>
+                    {result.duplicate ? (
+                      <span className="bad-text">Yes — seen before</span>
+                    ) : (
+                      <span className="ok-text">No</span>
+                    )}
+                  </dd>
+                </dl>
+                <p className="muted small mono hash">{result.sha256Hash}</p>
+              </article>
+
+              <article className="card">
+                <h3>Extraction</h3>
+                <dl className="kv">
+                  <dt>Source</dt>
+                  <dd>{extraction.textSource}</dd>
+                  <dt>Pages</dt>
+                  <dd>{extraction.pageCount}</dd>
+                  <dt>QR codes</dt>
+                  <dd>{extraction.qrPayloads.length}</dd>
+                </dl>
+                {extraction.qrPayloads.length > 0 && (
+                  <ul className="qr-list">
+                    {extraction.qrPayloads.map((payload, index) => (
+                      <li key={index} className="mono small">{payload}</li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            </section>
+
+            <section className="card">
+              <h3>Extracted fields</h3>
+              <table className="data-table">
+                <tbody>
+                  {FIELD_LABELS.map(([key, label]) => (
+                    <tr key={key}>
+                      <th>{label}</th>
+                      <td className={extraction.fields?.[key] ? "" : "muted"}>
+                        {extraction.fields?.[key] ?? "not found"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+
+            {extraction.warnings.length > 0 && (
+              <section className="card">
+                <h3>Warnings</h3>
+                <ul className="warnings">
+                  {extraction.warnings.map((warning, index) => (
+                    <li key={index}>{warning}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="card">
+              <h3>Extracted text</h3>
+              <pre className="text-preview">{extraction.textPreview || "(no text)"}</pre>
+            </section>
+          </>
+        )}
+      </main>
+
+      <footer className="footer">
+        <span>AMTVM · Phase 3 · Extraction only — evidence scoring arrives in Phase 4</span>
+      </footer>
+    </div>
+  );
+}

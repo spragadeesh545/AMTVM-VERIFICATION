@@ -1,30 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { getHealth } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import AppHeader from "../components/AppHeader";
 
 const PHASES = [
   { id: 1, title: "Setup & connectivity", done: true },
   { id: 2, title: "Database, auth & roles", done: true },
-  { id: 3, title: "Upload & extraction", done: false },
+  { id: 3, title: "Upload & extraction", done: true },
   { id: 4, title: "Evidence modules", done: false },
   { id: 5, title: "AMTVM engine", done: false },
   { id: 6, title: "Dashboard & report", done: false },
   { id: 7, title: "Testing & evaluation", done: false },
 ];
 
-function StatusPill({ ok, label }) {
-  return (
-    <span className={`pill ${ok ? "pill-ok" : "pill-bad"}`}>
-      <span className="dot" />
-      {label}
-    </span>
-  );
-}
-
 export default function HomePage() {
-  const { user, signOut, isAdmin } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [health, setHealth] = useState(null);
   const [error, setError] = useState(null);
@@ -47,39 +37,12 @@ export default function HomePage() {
     check();
   }, [check]);
 
-  function handleSignOut() {
-    signOut();
-    navigate("/login", { replace: true });
-  }
-
   const backendUp = health?.status === "UP";
   const dbUp = health?.database?.status === "UP";
 
   return (
     <div className="page">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">A</span>
-          <div>
-            <h1>AMTVM</h1>
-            <p>Adaptive Multi-Evidence Trust Vector Model</p>
-          </div>
-        </div>
-
-        <div className="topbar-actions">
-          <StatusPill
-            ok={backendUp}
-            label={loading ? "Checking…" : backendUp ? "System online" : "System offline"}
-          />
-          <div className="user-chip">
-            <span className="user-name">{user?.fullName}</span>
-            <span className="user-role">{isAdmin ? "Administrator" : "Verifier"}</span>
-          </div>
-          <button className="btn-ghost" onClick={handleSignOut}>
-            Sign out
-          </button>
-        </div>
-      </header>
+      <AppHeader />
 
       <main className="content">
         <section className="hero">
@@ -151,7 +114,7 @@ export default function HomePage() {
               <dt>Roles</dt>
               <dd>{user?.roles?.map((role) => role.replace("ROLE_", "")).join(", ")}</dd>
             </dl>
-            <p className="muted small">Phase 2 · JWT session active</p>
+            <p className="muted small">JWT session active</p>
           </article>
 
           <article className="card">

@@ -2,14 +2,15 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
+import UploadPage from "./pages/UploadPage";
 
 /**
  * Route table.
  *
  * Public:  /login
- * Private: /  (dashboard)
+ * Private: /  (dashboard), /upload
  *
- * Later phases add /upload, /verifications/:id, /history and /admin.
+ * Later phases add /verifications/:id, /history and /admin.
  */
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/upload" element={<UploadPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

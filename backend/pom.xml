@@ -66,6 +66,25 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Document processing: PDF text extraction and page rendering -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
+
+        <!-- QR code decoding -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.4</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>3.5.4</version>
+        </dependency>
+
         <!-- MySQL driver (version managed by Spring Boot BOM) -->
         <dependency>
             <groupId>com.mysql</groupId>

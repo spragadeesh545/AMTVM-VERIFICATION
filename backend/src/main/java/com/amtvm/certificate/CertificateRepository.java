@@ -1,0 +1,12 @@
+package com.amtvm.certificate;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CertificateRepository extends JpaRepository<Certificate, Long> {
+
+    Optional<Certificate> findFirstBySha256Hash(String sha256Hash);
+
+    boolean existsBySha256Hash(String sha256Hash);
+}

@@ -42,11 +42,22 @@ api.interceptors.response.use(
       }
     }
 
+    // No response at all means the request never reached the server:
+    // the backend is not running, crashed, or the URL/port is wrong.
+    // Say that plainly instead of surfacing Axios's bare "Network Error".
+    if (!error.response) {
+      const base = api.defaults.baseURL ?? "the backend";
+      const hint =
+        error.code === "ECONNABORTED"
+          ? `The request to ${base} timed out.`
+          : `Cannot reach the backend at ${base}. Start it with "mvn spring-boot:run" in the backend folder, then try again.`;
+      return Promise.reject(new Error(hint));
+    }
+
     const message =
-      error.response?.data?.message ??
-      error.response?.data?.error ??
-      error.message ??
-      "Unexpected network error";
+      error.response.data?.message ??
+      error.response.data?.error ??
+      `Request failed (HTTP ${error.response.status}).`;
     return Promise.reject(new Error(message));
   },
 );

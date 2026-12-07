@@ -7,7 +7,7 @@ A web-based academic certificate verification platform that assesses authenticit
 weights to reliability and availability, and produces an **explainable** trust score and
 decision.
 
-> **Status:** Phase 2 — database schema, authentication and role-based access.
+> **Status:** Phase 3 — certificate upload and document extraction.
 
 ---
 
@@ -156,6 +156,19 @@ reliable channel exists, the correct outcome is `INCONCLUSIVE`, never a fabricat
 
 ## 9. Running the project
 
+### One-click start (recommended)
+
+From the project root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-dev.ps1
+```
+
+This starts MySQL if needed, opens the backend and frontend in their own
+windows, waits until `/api/health` answers, then opens the browser.
+
+### Manual start
+
 **Backend** (port 8080):
 
 ```powershell
@@ -173,7 +186,47 @@ npm run dev
 
 Open http://localhost:5173 — the dashboard shows live backend and database status.
 
+> **"Network error" on the login page means the backend is not running.**
+> Start it first; the frontend alone cannot serve API requests.
+
 Health check: http://localhost:8080/api/health
+
+### API endpoints
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| `POST` | `/api/auth/login` | public | Exchange credentials for a JWT |
+| `GET` | `/api/auth/me` | token | Current user profile |
+| `GET` | `/api/health` | public | Backend + database status |
+| `POST` | `/api/certificates` | token | Upload a certificate (multipart `file`) |
+
+### Sample certificates
+
+The repository includes a synthetic dataset in `sample-data/certificates/`.
+**These documents are fabricated** and contain no real student data.
+
+| File | Purpose |
+|---|---|
+| `original_arun_kumar.pdf` | Consistent certificate with QR code |
+| `tampered_cgpa_arun.pdf` | CGPA changed from 8.80 to 8.90 |
+| `tampered_name_arun.pdf` | Student name altered |
+| `no_qr_arun.pdf` | No QR code present |
+| `unknown_register_arun.pdf` | Register number absent from trusted records |
+| `duplicate_original.pdf` | Byte-identical copy of the original |
+| `scanned_arun_kumar.png` | Image-only scan (exercises OCR) |
+
+Regenerate them at any time from the `backend` directory:
+
+```powershell
+mvn -q compile exec:java -Dexec.mainClass=com.amtvm.tools.SampleCertificateGenerator
+```
+
+Extraction notes:
+
+- **PDF with a text layer** → PDFBox (`textSource = PDF_TEXT`)
+- **Scanned image or image-only PDF** → Tesseract OCR (`textSource = OCR`)
+- **QR codes** are decoded with ZXing from the rendered page
+- A missing QR code or unreadable text is recorded as a **warning**, never as fraud
 
 ---
 
@@ -183,7 +236,7 @@ Health check: http://localhost:8080/api/health
 |---|---|---|
 | 1 | Setup, scaffold, frontend ↔ backend ↔ MySQL | ✅ |
 | 2 | Schema, authentication, RBAC, mock records | ✅ |
-| 3 | Upload, PDFBox, OCR, QR extraction | ⏳ |
+| 3 | Upload, PDFBox, OCR, QR extraction | ✅ |
 | 4 | Evidence modules (record, QR, signature, hash, duplicate, consistency) | ⏳ |
 | 5 | AMTVM engine + unit tests | ⏳ |
 | 6 | Result page, explainable report, history | ⏳ |

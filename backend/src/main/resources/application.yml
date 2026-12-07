@@ -60,6 +60,24 @@ app:
     secret: ${JWT_SECRET:}
     # 8 hours: long enough for a demo session, short enough to expire.
     expiration-minutes: 480
+  storage:
+    # Relative paths are resolved against the backend working directory.
+    # This folder is git-ignored because it contains uploaded student documents.
+    upload-dir: ${UPLOAD_DIR:uploads}
+  ocr:
+    enabled: true
+    # Tesseract executable. It is on PATH after installation; a full path also works.
+    tesseract-path: ${TESSERACT_PATH:tesseract}
+    languages: eng
+    # Optional: explicit tessdata directory. Leave empty to let Tesseract decide.
+    tessdata-dir: ${TESSDATA_DIR:}
+    timeout-seconds: 60
+  extraction:
+    # How many pages to render for QR decoding / OCR.
+    max-pages: 3
+    render-dpi: 200
+    # If PDF text is shorter than this, the page is treated as scanned and OCR is used.
+    min-text-length: 40
 
 logging:
   level:
