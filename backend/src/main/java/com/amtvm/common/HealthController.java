@@ -34,7 +34,7 @@ public class HealthController {
     public ResponseEntity<Map<String, Object>> health() {
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("application", "AMTVM");
-        response.put("phase", 5);
+        response.put("phase", 6);
         response.put("timestamp", Instant.now().toString());
 
         Map<String, Object> database = new LinkedHashMap<>();

@@ -43,7 +43,7 @@ temp/
 
 # ---- Runtime output ----
 logs/
-reports/generated/
+**/reports/generated/
 
 # ---- OS ----
 Thumbs.db

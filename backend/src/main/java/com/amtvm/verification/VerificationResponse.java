@@ -13,6 +13,7 @@ import java.util.List;
  */
 public record VerificationResponse(Long requestId,
                                    Long certificateId,
+                                   String originalFilename,
                                    String registerNumber,
                                    String institutionCode,
                                    String institutionName,

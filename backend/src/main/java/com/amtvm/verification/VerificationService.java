@@ -172,8 +172,11 @@ public class VerificationService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists."));
 
-        VerificationRequest request = requestRepository
-                .findByIdAndRequestedById(requestId, user.getId())
+        // Verifiers may only open their own runs; administrators may open any run,
+        // matching what the history list already shows them.
+        VerificationRequest request = (isAdmin(user)
+                ? requestRepository.findById(requestId)
+                : requestRepository.findByIdAndRequestedById(requestId, user.getId()))
                 .orElseThrow(() -> new IllegalArgumentException("Verification " + requestId + " was not found."));
 
         TrustVectorRecord stored = trustVectorRepository.findByVerificationRequestId(requestId).orElse(null);
@@ -200,6 +203,7 @@ public class VerificationService {
         return new VerificationResponse(
                 request.getId(),
                 request.getCertificate().getId(),
+                request.getCertificate().getOriginalFilename(),
                 request.getRegisterNumber(),
                 institution == null ? null : institution.getCode(),
                 institution == null ? null : institution.getName(),
@@ -214,6 +218,37 @@ public class VerificationService {
                 conflicts,
                 request.getCreatedAt(),
                 evidence);
+    }
+
+    /** History: verifiers see their own runs, administrators see every run. */
+    @Transactional(readOnly = true)
+    public List<VerificationSummary> list(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists."));
+
+        List<VerificationRequest> requests = isAdmin(user)
+                ? requestRepository.findAllByOrderByCreatedAtDesc()
+                : requestRepository.findByRequestedByIdOrderByCreatedAtDesc(user.getId());
+
+        return requests.stream().map(this::toSummary).toList();
+    }
+
+    private VerificationSummary toSummary(VerificationRequest request) {
+        Institution institution = request.getInstitution();
+        return new VerificationSummary(
+                request.getId(),
+                request.getCertificate().getId(),
+                request.getCertificate().getOriginalFilename(),
+                request.getRegisterNumber(),
+                institution == null ? null : institution.getCode(),
+                request.getDecision(),
+                request.getTrustScore() == null ? null : request.getTrustScore().doubleValue(),
+                request.getConfidence() == null ? null : request.getConfidence().doubleValue(),
+                request.getCreatedAt());
+    }
+
+    private boolean isAdmin(User user) {
+        return user.getRoles().stream().anyMatch(role -> "ROLE_ADMIN".equals(role.getName()));
     }
 
     private List<EvidenceResult> runModules(EvidenceContext context) {
@@ -309,6 +344,7 @@ public class VerificationService {
         return new VerificationResponse(
                 request.getId(),
                 request.getCertificate().getId(),
+                request.getCertificate().getOriginalFilename(),
                 request.getRegisterNumber(),
                 institution == null ? null : institution.getCode(),
                 institution == null ? null : institution.getName(),

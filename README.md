@@ -7,7 +7,7 @@ A web-based academic certificate verification platform that assesses authenticit
 weights to reliability and availability, and produces an **explainable** trust score and
 decision.
 
-> **Status:** Phase 5 — adaptive multi-evidence trust scoring.
+> **Status:** Phase 6 — result page, PDF report and verification history.
 
 ---
 
@@ -80,9 +80,8 @@ AMTVM-VERIFICATION/
 │       ├── certificate/     (Phase 3) upload & safe storage
 │       ├── extraction/      (Phase 3) PDFBox, OCR, ZXing
 │       ├── evidence/        (Phase 4) one class per evidence source
-│       ├── engine/          (Phase 5) AMTVM — pure Java, no Spring/JPA
-│       ├── verification/    (Phase 4–6) orchestration & history
-│       └── report/          (Phase 6) PDF report generation
+│       ├── trust/           (Phase 5) AMTVM — pure Java, no Spring/JPA
+│       └── verification/    (Phase 4–6) orchestration, history & PDF report
 ├── frontend/                React single-page application
 │   └── src/
 │       ├── api/             Axios client
@@ -200,7 +199,10 @@ Health check: http://localhost:8080/api/health
 | `GET` | `/api/health` | public | Backend + database status |
 | `POST` | `/api/certificates` | token | Upload a certificate (multipart `file`) |
 | `POST` | `/api/verifications` | token | Run all evidence checks for an uploaded certificate |
+| `GET` | `/api/verifications` | token | Verification history (own runs; all runs for an administrator) |
 | `GET` | `/api/verifications/{id}` | token | Retrieve a stored verification and its evidence |
+| `POST` | `/api/verifications/{id}/report` | token | Generate the PDF report once and return its reference |
+| `GET` | `/api/verifications/{id}/report` | token | Download the stored PDF report |
 
 ### Evidence sources (Phase 4)
 
@@ -291,6 +293,26 @@ Measured on the sample set:
 | `scanned_arun_kumar.png` | 0.99 | 1.00 | `VERIFIED` |
 | `duplicate_original.pdf` | 0.84 | 1.00 | `REQUIRES MANUAL REVIEW` |
 
+### Result page, report and history (Phase 6)
+
+Every verification is stored, so a result can be reopened after a reload or days later.
+
+| Page | What it shows |
+|---|---|
+| `/verifications/:id` | The full result: decision, score, confidence, coverage, conflicts and all seven evidence rows |
+| `/history` | Past verifications, newest first, with a link to each result |
+
+The **PDF report** is built with PDFBox from the stored verification, so it always matches
+what the verifier saw. It carries a reference such as `AMTVM-2026-000047`, the decision,
+the evidence table, the conflicts, the model rules and a clear statement that the data is
+mock. It is generated once per verification; asking again returns the same document.
+Reports are written to `backend/reports/generated/`, which is git-ignored because it
+contains student data.
+
+**Who may see what.** A verifier can open only their own verifications. An administrator
+can open any verification, which is why the history page shows administrators every run.
+This rule is enforced in the service, not only hidden in the interface.
+
 ### Sample certificates
 
 The repository includes a synthetic dataset in `sample-data/certificates/`.
@@ -330,7 +352,7 @@ Extraction notes:
 | 3 | Upload, PDFBox, OCR, QR extraction | ✅ |
 | 4 | Evidence modules (record, QR, signature, hash, duplicate, consistency) | ✅ |
 | 5 | AMTVM engine + unit tests | ✅ |
-| 6 | Result page, explainable report, history | ⏳ |
+| 6 | Result page, explainable report, history | ✅ |
 | 7 | Test dataset, comparison, evaluation metrics | ⏳ |
 
 ---

@@ -1,5 +1,7 @@
 package com.amtvm.verification;
 
+import java.util.List;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,8 +16,8 @@ import jakarta.validation.Valid;
 /**
  * Verification endpoints.
  *
- * <p>{@code POST /api/verifications} runs every evidence check against an already
- * uploaded certificate. Scoring and the final decision arrive in Phase 5.</p>
+ * <p>{@code POST /api/verifications} runs every evidence check and the trust engine.
+ * {@code GET /api/verifications} lists history for the signed-in user.</p>
  */
 @RestController
 @RequestMapping("/api/verifications")
@@ -31,6 +33,11 @@ public class VerificationController {
     public VerificationResponse verify(@Valid @RequestBody VerifyRequest body,
                                        @AuthenticationPrincipal UserDetails principal) {
         return verificationService.verify(body.certificateId(), principal.getUsername());
+    }
+
+    @GetMapping
+    public List<VerificationSummary> history(@AuthenticationPrincipal UserDetails principal) {
+        return verificationService.list(principal.getUsername());
     }
 
     @GetMapping("/{id}")

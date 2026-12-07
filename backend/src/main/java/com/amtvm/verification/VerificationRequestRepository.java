@@ -10,4 +10,6 @@ public interface VerificationRequestRepository extends JpaRepository<Verificatio
     Optional<VerificationRequest> findByIdAndRequestedById(Long id, Long requestedById);
 
     List<VerificationRequest> findByRequestedByIdOrderByCreatedAtDesc(Long requestedById);
+
+    List<VerificationRequest> findAllByOrderByCreatedAtDesc();
 }

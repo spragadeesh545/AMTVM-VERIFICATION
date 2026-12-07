@@ -64,6 +64,8 @@ app:
     # Relative paths are resolved against the backend working directory.
     # This folder is git-ignored because it contains uploaded student documents.
     upload-dir: ${UPLOAD_DIR:uploads}
+    # Generated PDF reports. Also git-ignored: they contain student data.
+    report-dir: ${REPORT_DIR:reports/generated}
   ocr:
     enabled: true
     # Tesseract executable. It is on PATH after installation; a full path also works.

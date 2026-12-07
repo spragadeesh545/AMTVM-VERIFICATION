@@ -28,6 +28,7 @@ export default function AppHeader() {
           Dashboard
         </NavLink>
         <NavLink to="/upload">Upload</NavLink>
+        <NavLink to="/history">History</NavLink>
       </nav>
 
       <div className="topbar-actions">

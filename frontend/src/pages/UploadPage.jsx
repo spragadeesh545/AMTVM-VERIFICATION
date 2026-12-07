@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../api/client";
 import AppHeader from "../components/AppHeader";
+import { decisionClass, decisionLabel } from "../lib/decisions";
 
 const FIELD_LABELS = [
   ["studentName", "Student name"],
@@ -11,13 +13,6 @@ const FIELD_LABELS = [
   ["passingYear", "Year of passing"],
   ["certificateId", "Certificate ID"],
 ];
-
-const DECISION_LABELS = {
-  VERIFIED: "VERIFIED",
-  SUSPICIOUS: "SUSPICIOUS",
-  INCONCLUSIVE: "INCONCLUSIVE",
-  REQUIRES_MANUAL_REVIEW: "REQUIRES MANUAL REVIEW",
-};
 
 function formatBytes(bytes) {
   if (!bytes && bytes !== 0) return "—";
@@ -241,10 +236,10 @@ export default function UploadPage() {
               </div>
 
               {verification && (
-                <div className={`decision decision-${verification.decision.toLowerCase()}`}>
+                <div className={`decision ${decisionClass(verification.decision)}`}>
                   <div className="decision-head">
                     <span className="decision-label">
-                      {DECISION_LABELS[verification.decision] ?? verification.decision}
+                      {decisionLabel(verification.decision)}
                     </span>
                     <span className="decision-numbers">
                       score {verification.trustScore?.toFixed(2) ?? "—"}
@@ -299,6 +294,12 @@ export default function UploadPage() {
               )}
 
               {verification && (
+                <p className="small">
+                  <Link to={`/verifications/${verification.requestId}`}>Open full result →</Link>
+                </p>
+              )}
+
+              {verification && (
                 <p className="muted small">
                   Request #{verification.requestId} · register {verification.registerNumber ?? "unknown"} ·
                   institution {verification.institutionCode ?? "unknown"} · model {verification.modelVersion}
@@ -315,7 +316,7 @@ export default function UploadPage() {
       </main>
 
       <footer className="footer">
-        <span>AMTVM · Phase 5 · Adaptive multi-evidence trust scoring</span>
+        <span>AMTVM · Phase 6 · Result and report</span>
       </footer>
     </div>
   );

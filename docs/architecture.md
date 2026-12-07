@@ -66,7 +66,7 @@ Academic Record Comparison      Document Integrity Checks
 | 7 | Integrity & Duplicate Detection | `evidence` | SHA-256 fingerprint, duplicate lookup |
 | 8 | AMTVM Trust Evaluation | `trust` | Trust values, weighting, scoring |
 | 9 | Conflict Detection | `trust` | Contradiction identification |
-| 10 | Verification Report | `report` | Explainable report generation |
+| 10 | Verification Report | `verification` | Explainable report generation |
 | 11 | Verification History | `verification` | Request history and retrieval |
 | 12 | Institution & Record Management | `institution`, `academicrecord` | Mock institutions and records |
 
@@ -208,13 +208,46 @@ The thresholds sit in the gaps between these observed clusters. `TrustEngineTest
 covers every decision path, both boundary conditions and the "QR + signature alone"
 rule.
 
-## 6. Database tables (Phase 2)
+## 6. Result, report and history (implemented in Phase 6)
+
+### 6.1 Endpoints
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `/api/verifications` | History, newest first. Verifiers see their own runs; administrators see all. |
+| `GET` | `/api/verifications/{id}` | Full stored result, including the engine's reason, coverage and conflicts. |
+| `POST` | `/api/verifications/{id}/report` | Writes the PDF once, records it in `verification_reports`, returns the reference. |
+| `GET` | `/api/verifications/{id}/report` | Streams the stored PDF with a download filename. |
+
+### 6.2 Ownership
+
+A verifier may open only a verification they requested. An administrator may open any.
+The check lives in `VerificationService.get`, so the history list, the result page and
+both report endpoints inherit the same rule. Hiding a link in the UI is not treated as
+security.
+
+### 6.3 Report
+
+`ReportService` rebuilds the document from the stored verification rather than from
+memory, so the PDF cannot drift from what the verifier saw. It is written once per
+request; repeating the call returns the existing reference. The reference is
+`AMTVM-<year>-<requestId>`, which is unique because there is at most one report per
+request.
+
+The report uses PDFBox's standard fonts, which only cover plain ASCII. `ReportText`
+replaces unsupported characters instead of letting one unusual character break the
+whole file. The layout is deliberately compact so the full result fits on one page.
+
+Reports are stored under `backend/reports/generated/`, which is git-ignored because it
+contains student data.
+
+## 7. Database tables (Phase 2)
 
 `users`, `roles`, `institutions`, `academic_records`, `certificates`,
 `verification_requests`, `evidence_results`, `trust_vectors`, `verification_reports`,
 `audit_logs`.
 
-## 7. Security posture
+## 8. Security posture
 
 - Passwords hashed with BCrypt; never stored or logged in plain text.
 - Role-based access control: `ROLE_ADMIN`, `ROLE_VERIFIER`.

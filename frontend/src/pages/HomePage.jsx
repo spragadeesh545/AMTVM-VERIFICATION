@@ -7,9 +7,9 @@ const PHASES = [
   { id: 1, title: "Setup & connectivity", done: true },
   { id: 2, title: "Database, auth & roles", done: true },
   { id: 3, title: "Upload & extraction", done: true },
-  { id: 4, title: "Evidence modules", done: false },
-  { id: 5, title: "AMTVM engine", done: false },
-  { id: 6, title: "Dashboard & report", done: false },
+  { id: 4, title: "Evidence modules", done: true },
+  { id: 5, title: "AMTVM engine", done: true },
+  { id: 6, title: "Dashboard & report", done: true },
   { id: 7, title: "Testing & evaluation", done: false },
 ];
 
@@ -128,7 +128,7 @@ export default function HomePage() {
               <li>Duplicates</li>
               <li>Consistency</li>
             </ul>
-            <p className="muted small">Implemented in Phase 4.</p>
+            <p className="muted small">Collected in Phase 4, combined by the Phase 5 trust engine.</p>
           </article>
         </section>
 
