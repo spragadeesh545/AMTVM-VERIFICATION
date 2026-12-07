@@ -7,7 +7,7 @@ A web-based academic certificate verification platform that assesses authenticit
 weights to reliability and availability, and produces an **explainable** trust score and
 decision.
 
-> **Status:** Phase 3 — certificate upload and document extraction.
+> **Status:** Phase 4 — multi-evidence collection (seven independent checks).
 
 ---
 
@@ -199,6 +199,37 @@ Health check: http://localhost:8080/api/health
 | `GET` | `/api/auth/me` | token | Current user profile |
 | `GET` | `/api/health` | public | Backend + database status |
 | `POST` | `/api/certificates` | token | Upload a certificate (multipart `file`) |
+| `POST` | `/api/verifications` | token | Run all evidence checks for an uploaded certificate |
+| `GET` | `/api/verifications/{id}` | token | Retrieve a stored verification and its evidence |
+
+### Evidence sources (Phase 4)
+
+Every verification runs seven independent checks. Each returns a status, a trust
+value between `0.00` and `1.00`, and a one-line explanation.
+
+| Source | Question | Unavailable when |
+|---|---|---|
+| `ACADEMIC_RECORD` | Do the printed fields match the institution's trusted record? | No record for that register number |
+| `OCR_TEXT` | Was the text read reliably? | No text could be extracted |
+| `QR_CODE` | Does the QR agree with the document? | No QR code present |
+| `SIGNATURE` | Did the issuer sign the QR payload? | Unsigned, or issuer key unknown |
+| `HASH` | Is the stored file unchanged since upload? | File missing from disk |
+| `DUPLICATE` | Has this exact file been submitted before? | Never |
+| `CONSISTENCY` | Do the fields make sense together? | Never |
+
+**`UNAVAILABLE` is not fraud.** It means the system could not check that source, so
+confidence is lower. This is what allows an honest `INCONCLUSIVE` decision instead of
+guessing.
+
+Signatures use **Ed25519** through the Java Crypto API. The prototype ships a clearly
+labelled demo key for the mock issuer `DIT` only; it is not a real issuer key.
+
+Run the evidence unit tests with:
+
+```powershell
+cd backend
+mvn test
+```
 
 ### Sample certificates
 
@@ -237,7 +268,7 @@ Extraction notes:
 | 1 | Setup, scaffold, frontend ↔ backend ↔ MySQL | ✅ |
 | 2 | Schema, authentication, RBAC, mock records | ✅ |
 | 3 | Upload, PDFBox, OCR, QR extraction | ✅ |
-| 4 | Evidence modules (record, QR, signature, hash, duplicate, consistency) | ⏳ |
+| 4 | Evidence modules (record, QR, signature, hash, duplicate, consistency) | ✅ |
 | 5 | AMTVM engine + unit tests | ⏳ |
 | 6 | Result page, explainable report, history | ⏳ |
 | 7 | Test dataset, comparison, evaluation metrics | ⏳ |

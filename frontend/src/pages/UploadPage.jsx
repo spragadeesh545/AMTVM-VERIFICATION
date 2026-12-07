@@ -25,10 +25,13 @@ export default function UploadPage() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [verification, setVerification] = useState(null);
+  const [verifying, setVerifying] = useState(false);
   const inputRef = useRef(null);
 
   function pick(selected) {
     setResult(null);
+    setVerification(null);
     setError(null);
     setFile(selected ?? null);
   }
@@ -47,6 +50,7 @@ export default function UploadPage() {
     setBusy(true);
     setError(null);
     setResult(null);
+    setVerification(null);
 
     try {
       const form = new FormData();
@@ -63,6 +67,20 @@ export default function UploadPage() {
   }
 
   const extraction = result?.extraction;
+
+  async function runChecks() {
+    if (!result) return;
+    setVerifying(true);
+    setError(null);
+    try {
+      const { data } = await api.post("/api/verifications", { certificateId: result.id });
+      setVerification(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setVerifying(false);
+    }
+  }
 
   return (
     <div className="page">
@@ -197,6 +215,60 @@ export default function UploadPage() {
             )}
 
             <section className="card">
+              <div className="card-head">
+                <div>
+                  <h3>Evidence checks</h3>
+                  <p className="muted small">
+                    Seven independent sources. Each reports how far it supports the document.
+                    Unavailable is not fraud — it only lowers confidence.
+                  </p>
+                </div>
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={runChecks}
+                  disabled={verifying}
+                >
+                  {verifying ? "Checking…" : verification ? "Run again" : "Run checks"}
+                </button>
+              </div>
+
+              {verification && (
+                <table className="evidence-table">
+                  <thead>
+                    <tr>
+                      <th>Check</th>
+                      <th>Result</th>
+                      <th>Trust</th>
+                      <th>Why</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {verification.evidence.map((item) => (
+                      <tr key={item.type}>
+                        <td className="mono">{item.type.replaceAll("_", " ")}</td>
+                        <td>
+                          <span className={`badge badge-${item.status.toLowerCase()}`}>
+                            {item.status.replaceAll("_", " ")}
+                          </span>
+                        </td>
+                        <td className="trust-cell">{item.trustValue.toFixed(2)}</td>
+                        <td className="muted">{item.explanation}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+
+              {verification && (
+                <p className="muted small">
+                  Request #{verification.requestId} · register {verification.registerNumber ?? "unknown"} ·
+                  institution {verification.institutionCode ?? "unknown"} · scoring arrives in Phase 5
+                </p>
+              )}
+            </section>
+
+            <section className="card">
               <h3>Extracted text</h3>
               <pre className="text-preview">{extraction.textPreview || "(no text)"}</pre>
             </section>
@@ -205,7 +277,7 @@ export default function UploadPage() {
       </main>
 
       <footer className="footer">
-        <span>AMTVM · Phase 3 · Extraction only — evidence scoring arrives in Phase 4</span>
+        <span>AMTVM · Phase 4 · Evidence collection — scoring arrives in Phase 5</span>
       </footer>
     </div>
   );

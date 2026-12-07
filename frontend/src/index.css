@@ -700,3 +700,119 @@ body {
     width: 130px;
   }
 }
+
+/* ---------- evidence checks (Phase 4) ---------- */
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.card-head h3 {
+  margin: 0 0 4px;
+}
+
+.card-head p {
+  margin: 0;
+}
+
+.evidence-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.evidence-table thead th {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.evidence-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.evidence-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.trust-cell {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.badge-match,
+.badge-valid {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-partial_match {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-mismatch,
+.badge-invalid {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.badge-duplicate_found {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.badge-unavailable,
+.badge-error {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+@media (max-width: 760px) {
+  .card-head {
+    flex-direction: column;
+  }
+
+  .evidence-table thead {
+    display: none;
+  }
+
+  .evidence-table,
+  .evidence-table tbody,
+  .evidence-table tr,
+  .evidence-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .evidence-table tr {
+    border-bottom: 1px solid var(--border);
+    padding: 6px 0;
+  }
+
+  .evidence-table td {
+    border-bottom: none;
+    padding: 3px 0;
+  }
+}

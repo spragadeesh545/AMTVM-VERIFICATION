@@ -9,4 +9,6 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
     Optional<Certificate> findFirstBySha256Hash(String sha256Hash);
 
     boolean existsBySha256Hash(String sha256Hash);
+
+    long countBySha256Hash(String sha256Hash);
 }

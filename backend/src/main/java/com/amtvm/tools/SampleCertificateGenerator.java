@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.EnumMap;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
 
@@ -22,9 +24,14 @@ import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
 
 import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
 import com.google.zxing.WriterException;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+
+import com.amtvm.evidence.MockIssuerKeys;
+import com.amtvm.evidence.QrPayload;
 
 /**
  * Generates the synthetic certificate dataset used for testing and demonstration.
@@ -149,7 +156,13 @@ public final class SampleCertificateGenerator {
 
     private static BufferedImage qrImage(String payload, int size) {
         try {
-            BitMatrix matrix = new QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, size, size);
+            // Error correction M is used explicitly: ZXing's default (L) produces an
+            // undecodable code for some payloads at this length.
+            Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
+            hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+            hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+
+            BitMatrix matrix = new QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, size, size, hints);
             BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
             for (int x = 0; x < size; x++) {
                 for (int y = 0; y < size; y++) {
@@ -172,8 +185,10 @@ public final class SampleCertificateGenerator {
 
     private static String qrPayload(String certificateId, String registerNumber,
                                     String issuerId, String issuedAt) {
+        QrPayload unsigned = new QrPayload(certificateId, registerNumber, issuerId, issuedAt, null, null);
+        String signature = MockIssuerKeys.sign(MockIssuerKeys.canonical(unsigned));
         return String.format(
-                "{\"certId\":\"%s\",\"registerNo\":\"%s\",\"issuerId\":\"%s\",\"issuedAt\":\"%s\"}",
-                certificateId, registerNumber, issuerId, issuedAt);
+                "{\"certId\":\"%s\",\"registerNo\":\"%s\",\"issuerId\":\"%s\",\"issuedAt\":\"%s\",\"sig\":\"%s\"}",
+                certificateId, registerNumber, issuerId, issuedAt, signature);
     }
 }

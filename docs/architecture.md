@@ -85,13 +85,13 @@ Academic Record Comparison      Document Integrity Checks
 5. **Uploaded files are never trusted.** File type, size and name are validated; stored
    names are server-generated.
 
-## 4. Evidence result contract (Phase 4 preview)
+## 4. Evidence result contract (implemented in Phase 4)
 
 ```java
 public record EvidenceResult(
-    EvidenceType type,        // ACADEMIC_RECORD, QR_CODE, SIGNATURE, HASH, ...
+    EvidenceType type,        // ACADEMIC_RECORD, OCR_TEXT, QR_CODE, SIGNATURE, HASH, DUPLICATE, CONSISTENCY
     boolean available,        // was this evidence source usable at all?
-    EvidenceStatus status,    // MATCH, MISMATCH, VALID, INVALID, UNKNOWN, ERROR
+    EvidenceStatus status,    // MATCH, PARTIAL_MATCH, MISMATCH, VALID, INVALID, UNAVAILABLE, ERROR
     double trustValue,        // normalised 0.0 .. 1.0
     String explanation,       // human-readable reason
     Map<String, Object> details
@@ -100,6 +100,22 @@ public record EvidenceResult(
 
 `available == false` is a first-class state: it lowers confidence and can trigger
 `INCONCLUSIVE`, but it never by itself implies fraud.
+
+### Implemented modules (`com.amtvm.evidence`)
+
+| Module | Logic | Inputs |
+|---|---|---|
+| `AcademicRecordEvidence` | Weighted field comparison: name 0.25, CGPA 0.25, course 0.20, department 0.15, year 0.15 | Trusted record |
+| `OcrTextEvidence` | Source quality 0.45, field completeness 0.40, text length 0.15 | Extracted text |
+| `QrCodeEvidence` | QR fields vs trusted record (or printed fields), 50/50 | QR payload |
+| `SignatureEvidence` | Ed25519 verification of the canonical QR payload | QR payload, issuer key |
+| `HashEvidence` | Recomputes SHA-256 of the stored file and compares with the recorded hash | Stored file |
+| `DuplicateEvidence` | Counts earlier uploads with the same SHA-256 | Certificate table |
+| `ConsistencyEvidence` | Eight internal plausibility checks (register format, CGPA range, year vs admission, issuer prefix, …) | Extracted fields |
+
+All modules are pure functions of an `EvidenceContext`. None of them touches the
+database, the network or the clock, so each is unit tested directly.
+
 
 ## 5. Database tables (Phase 2)
 
