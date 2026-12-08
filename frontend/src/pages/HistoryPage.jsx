@@ -14,10 +14,22 @@ function number(value) {
   return typeof value === "number" ? value.toFixed(2) : "—";
 }
 
+const SUMMARY_CARDS = [
+  { key: "total", label: "Total runs" },
+  { key: "verified", label: "Verified" },
+  { key: "suspicious", label: "Suspicious" },
+  { key: "inconclusive", label: "Inconclusive" },
+  { key: "manualReview", label: "Manual review" },
+  { key: "reviewed", label: "Reviewed" },
+];
+
 export default function HistoryPage() {
   const [rows, setRows] = useState(null);
+  const [summary, setSummary] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -25,8 +37,14 @@ export default function HistoryPage() {
       setLoading(true);
       setError(null);
       try {
-        const { data } = await api.get("/api/verifications");
-        if (active) setRows(data);
+        const [history, counts] = await Promise.all([
+          api.get("/api/verifications"),
+          api.get("/api/verifications/summary"),
+        ]);
+        if (active) {
+          setRows(history.data);
+          setSummary(counts.data);
+        }
       } catch (err) {
         if (active) setError(err.message);
       } finally {
@@ -39,6 +57,28 @@ export default function HistoryPage() {
     };
   }, []);
 
+  async function downloadCsv() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const response = await api.get("/api/verifications/export.csv", {
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "amtvm-history.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="page">
       <AppHeader />
@@ -48,7 +88,7 @@ export default function HistoryPage() {
           <h2>Verification history</h2>
           <p>
             Every certificate you have checked, newest first. Open a row to see the full
-            reasoning or to download its report.
+            reasoning, add a review note, or download its report.
           </p>
         </section>
 
@@ -71,45 +111,81 @@ export default function HistoryPage() {
         )}
 
         {!loading && !error && rows?.length > 0 && (
-          <section className="card">
-            <table className="history-table">
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>File</th>
-                  <th>Register</th>
-                  <th>Institution</th>
-                  <th>Decision</th>
-                  <th>Score</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.requestId}>
-                    <td className="muted small">{formatDate(row.createdAt)}</td>
-                    <td className="mono">{row.originalFilename}</td>
-                    <td className="mono">{row.registerNumber ?? "—"}</td>
-                    <td>{row.institutionCode ?? "—"}</td>
-                    <td>
-                      <span className={`badge badge-${String(row.decision).toLowerCase()}`}>
-                        {decisionLabel(row.decision)}
-                      </span>
-                    </td>
-                    <td className="trust-cell">{number(row.trustScore)}</td>
-                    <td>
-                      <Link to={`/verifications/${row.requestId}`}>Open</Link>
-                    </td>
+          <>
+            <section className="summary-grid">
+              {SUMMARY_CARDS.map((card) => (
+                <article className="summary-card" key={card.key}>
+                  <span className="summary-value">{summary?.[card.key] ?? 0}</span>
+                  <span className="summary-label">{card.label}</span>
+                </article>
+              ))}
+            </section>
+
+            <section className="card">
+              <div className="card-head">
+                <div>
+                  <h3>All runs</h3>
+                  <p className="muted small">
+                    {summary?.reviewed ?? 0} of {summary?.total ?? 0} runs have a manual
+                    review note.
+                  </p>
+                </div>
+                <button className="btn-ghost" type="button" onClick={downloadCsv} disabled={exporting}>
+                  {exporting ? "Preparing…" : "Download CSV"}
+                </button>
+              </div>
+
+              {exportError && <p className="bad-text small">{exportError}</p>}
+
+              <table className="history-table">
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>File</th>
+                    <th>Register</th>
+                    <th>Institution</th>
+                    <th>Decision</th>
+                    <th>Score</th>
+                    <th>Review</th>
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.requestId}>
+                      <td className="muted small">{formatDate(row.createdAt)}</td>
+                      <td className="mono">{row.originalFilename}</td>
+                      <td className="mono">{row.registerNumber ?? "—"}</td>
+                      <td>{row.institutionCode ?? "—"}</td>
+                      <td>
+                        <span className={`badge badge-${String(row.decision).toLowerCase()}`}>
+                          {decisionLabel(row.decision)}
+                        </span>
+                      </td>
+                      <td className="trust-cell">{number(row.trustScore)}</td>
+                      <td>
+                        {row.reviewed ? (
+                          <span className="badge badge-reviewed" title={row.reviewNote ?? ""}>
+                            Reviewed
+                          </span>
+                        ) : (
+                          <span className="muted small">—</span>
+                        )}
+                      </td>
+                      <td>
+                        <Link to={`/verifications/${row.requestId}`}>Open</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </>
         )}
       </main>
 
       <footer className="footer">
-        <span>AMTVM · Phase 6 · Result and report</span>
+        <span>AMTVM · Phase 9 · Review, export and dashboard</span>
         <span className="muted">Prototype uses clearly labelled mock data.</span>
       </footer>
     </div>

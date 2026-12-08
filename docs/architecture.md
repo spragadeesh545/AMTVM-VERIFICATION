@@ -227,7 +227,10 @@ evaluation numbers together.
 | Method | Path | Behaviour |
 |---|---|---|
 | `GET` | `/api/verifications` | History, newest first. Verifiers see their own runs; administrators see all. |
+| `GET` | `/api/verifications/summary` | Counts of total, each decision and reviewed rows, computed from the same list the history page shows. |
+| `GET` | `/api/verifications/export.csv` | The same history as a downloadable UTF-8 CSV. |
 | `GET` | `/api/verifications/{id}` | Full stored result, including the engine's reason, coverage and conflicts. |
+| `POST` | `/api/verifications/{id}/review` | Saves a manual review note: who reviewed it and when. |
 | `POST` | `/api/verifications/{id}/report` | Writes the PDF once, records it in `verification_reports`, returns the reference. |
 | `GET` | `/api/verifications/{id}/report` | Streams the stored PDF with a download filename. |
 
@@ -252,6 +255,25 @@ whole file. The layout is deliberately compact so the full result fits on one pa
 
 Reports are stored under `backend/reports/generated/`, which is git-ignored because it
 contains student data.
+
+### 6.4 Manual review, export and dashboard (implemented in Phase 9)
+
+Three small additions make the engine usable day to day without changing the model:
+
+- **Manual review note.** `review_note`, `reviewed_by` and `reviewed_at` are stored on
+  `verification_requests`. A note is the verifier's plain-language conclusion after a
+  human check. It does **not** change the engine's decision or score, so the audit trail
+  keeps the machine's original answer next to the human one. The same ownership rule as
+  `get` applies: a verifier reviews their own run, an administrator any run.
+- **Decision summary.** `DecisionSummary.of` counts the rows from `list`, so the cards on
+  the history page and the table below them can never disagree.
+- **CSV export.** `VerificationCsv` is pure text rendering: columns, quoting and escaping
+  are unit tested with no database. The controller adds a UTF-8 marker so Excel opens it
+  correctly. The export contains exactly the rows the caller is allowed to see.
+
+The result page also shows a field-by-field table (document value, trusted value, result)
+for the academic-record evidence, so a verifier can see *which* field differed instead of
+only an aggregate status.
 
 ## 7. Evaluation harness (implemented in Phase 7)
 

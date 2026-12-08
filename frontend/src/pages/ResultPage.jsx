@@ -14,6 +14,29 @@ function number(value) {
   return typeof value === "number" ? value.toFixed(2) : "—";
 }
 
+const FIELD_LABELS = {
+  studentName: "Student name",
+  cgpa: "CGPA",
+  course: "Course",
+  department: "Department",
+  passingYear: "Passing year",
+};
+
+function fieldResult(similarity) {
+  if (typeof similarity !== "number") return ["unknown", "Unknown"];
+  if (similarity >= 0.95) return ["match", "Match"];
+  if (similarity >= 0.5) return ["partial_match", "Partial"];
+  return ["mismatch", "Differs"];
+}
+
+function comparedFields(evidence) {
+  const record = evidence?.find((item) => item.type === "ACADEMIC_RECORD");
+  if (!record?.details) return [];
+  return Object.entries(record.details)
+    .filter(([, value]) => value && typeof value === "object" && "similarity" in value)
+    .map(([key, value]) => ({ key, label: FIELD_LABELS[key] ?? key, ...value }));
+}
+
 function Meter({ label, value }) {
   const percent = Math.round((value ?? 0) * 100);
   return (
@@ -39,6 +62,10 @@ export default function ResultPage() {
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState(null);
 
+  const [note, setNote] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewError, setReviewError] = useState(null);
+
   useEffect(() => {
     let active = true;
     async function load() {
@@ -46,7 +73,10 @@ export default function ResultPage() {
       setError(null);
       try {
         const { data } = await api.get(`/api/verifications/${id}`);
-        if (active) setVerification(data);
+        if (active) {
+          setVerification(data);
+          setNote(data.reviewNote ?? "");
+        }
       } catch (err) {
         if (active) setError(err.message);
       } finally {
@@ -58,6 +88,23 @@ export default function ResultPage() {
       active = false;
     };
   }, [id]);
+
+  async function saveReview(event) {
+    event.preventDefault();
+    setReviewBusy(true);
+    setReviewError(null);
+    try {
+      const { data } = await api.post(`/api/verifications/${id}/review`, {
+        note: note.trim(),
+      });
+      setVerification(data);
+      setNote(data.reviewNote ?? "");
+    } catch (err) {
+      setReviewError(err.message);
+    } finally {
+      setReviewBusy(false);
+    }
+  }
 
   async function downloadReport() {
     setReportBusy(true);
@@ -82,6 +129,8 @@ export default function ResultPage() {
       setReportBusy(false);
     }
   }
+
+  const fields = verification ? comparedFields(verification.evidence) : [];
 
   return (
     <div className="page">
@@ -198,6 +247,79 @@ export default function ResultPage() {
               </table>
             </section>
 
+            {fields.length > 0 && (
+              <section className="card">
+                <h3>Field-by-field comparison</h3>
+                <p className="muted small">
+                  What the document says versus the institution&apos;s trusted record.
+                  A difference here is a fact, not an average.
+                </p>
+                <table className="evidence-table">
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Document</th>
+                      <th>Trusted record</th>
+                      <th>Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fields.map((field) => {
+                      const [cls, text] = fieldResult(field.similarity);
+                      return (
+                        <tr key={field.key}>
+                          <td>{field.label}</td>
+                          <td className="mono">{field.document || "not found"}</td>
+                          <td className="mono">{field.record || "not found"}</td>
+                          <td>
+                            <span className={`badge badge-${cls}`}>{text}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </section>
+            )}
+
+            <section className="card">
+              <h3>Manual review</h3>
+              {verification.reviewedAt ? (
+                <p className="muted small">
+                  Last reviewed by <strong>{verification.reviewedBy}</strong> on{" "}
+                  {formatDate(verification.reviewedAt)}.
+                </p>
+              ) : (
+                <p className="muted small">
+                  No manual review yet. Use this when the evidence needs a person&apos;s
+                  judgement.
+                </p>
+              )}
+              <form className="review-form" onSubmit={saveReview}>
+                <label className="form-field">
+                  <span>Review note</span>
+                  <textarea
+                    value={note}
+                    maxLength={500}
+                    rows={4}
+                    onChange={(event) => setNote(event.target.value)}
+                    placeholder="e.g. Called the college registry; record confirmed by phone."
+                  />
+                </label>
+                <div className="review-actions">
+                  <span className="muted small">{note.length}/500</span>
+                  <button className="btn" type="submit" disabled={reviewBusy || !note.trim()}>
+                    {reviewBusy
+                      ? "Saving…"
+                      : verification.reviewedAt
+                        ? "Update note"
+                        : "Save note"}
+                  </button>
+                </div>
+              </form>
+              {reviewError && <p className="bad-text small">{reviewError}</p>}
+            </section>
+
             <section className="card">
               <div className="card-head">
                 <div>
@@ -222,7 +344,7 @@ export default function ResultPage() {
       </main>
 
       <footer className="footer">
-        <span>AMTVM · Phase 6 · Result and report</span>
+        <span>AMTVM · Phase 9 · Review, export and dashboard</span>
         <span className="muted">Prototype uses clearly labelled mock data.</span>
       </footer>
     </div>

@@ -201,7 +201,10 @@ Health check: http://localhost:8080/api/health
 | `POST` | `/api/certificates` | token | Upload a certificate (multipart `file`) |
 | `POST` | `/api/verifications` | token | Run all evidence checks for an uploaded certificate |
 | `GET` | `/api/verifications` | token | Verification history (own runs; all runs for an administrator) |
+| `GET` | `/api/verifications/summary` | token | Counts by decision for the same history |
+| `GET` | `/api/verifications/export.csv` | token | Download the same history as CSV |
 | `GET` | `/api/verifications/{id}` | token | Retrieve a stored verification and its evidence |
+| `POST` | `/api/verifications/{id}/review` | token | Save a manual review note (verifier: own run; admin: any run) |
 | `POST` | `/api/verifications/{id}/report` | token | Generate the PDF report once and return its reference |
 | `GET` | `/api/verifications/{id}/report` | token | Download the stored PDF report |
 
@@ -317,6 +320,18 @@ contains student data.
 can open any verification, which is why the history page shows administrators every run.
 This rule is enforced in the service, not only hidden in the interface.
 
+### Review, export and dashboard (Phase 9)
+
+| Feature | What it does |
+|---|---|
+| Manual review note | A verifier records their own conclusion on a result. The note, author and time are stored; the engine's decision and score are never altered |
+| Field-by-field table | The result page shows the document value, the trusted value and the outcome for each compared field |
+| Decision summary | The history page shows counts for total, verified, suspicious, inconclusive, manual review and reviewed runs |
+| CSV export | Downloads exactly the rows the caller can see, with a UTF-8 marker so Excel opens it correctly |
+
+A review is an **addition** to the evidence, not an override. This keeps the machine's
+original answer available for audit next to the person's judgement.
+
 ### Evaluation (Phase 7)
 
 The model is evaluated offline against a labelled synthetic set. The harness runs the
@@ -420,6 +435,8 @@ Extraction notes:
 | 5 | AMTVM engine + unit tests | ✅ |
 | 6 | Result page, explainable report, history | ✅ |
 | 7 | Test dataset, comparison, evaluation metrics | ✅ |
+| 8 | Formal model, conformance tests, scan robustness | ✅ |
+| 9 | Manual review notes, CSV export, decision dashboard | ✅ |
 
 ---
 

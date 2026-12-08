@@ -169,15 +169,11 @@ public class VerificationService {
 
     @Transactional(readOnly = true)
     public VerificationResponse get(Long requestId, String username) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists."));
+        User user = requireUser(username);
 
         // Verifiers may only open their own runs; administrators may open any run,
         // matching what the history list already shows them.
-        VerificationRequest request = (isAdmin(user)
-                ? requestRepository.findById(requestId)
-                : requestRepository.findByIdAndRequestedById(requestId, user.getId()))
-                .orElseThrow(() -> new IllegalArgumentException("Verification " + requestId + " was not found."));
+        VerificationRequest request = findAuthorized(requestId, user);
 
         TrustVectorRecord stored = trustVectorRepository.findByVerificationRequestId(requestId).orElse(null);
         Map<String, Object> vectorJson = stored == null ? Map.of() : fromJson(stored.getVectorJson());
@@ -217,14 +213,41 @@ public class VerificationService {
                 stored == null ? TrustEngine.MODEL_VERSION : stored.getModelVersion(),
                 conflicts,
                 request.getCreatedAt(),
-                evidence);
+                evidence,
+                request.getReviewNote(),
+                request.getReviewedBy() == null ? null : request.getReviewedBy().getUsername(),
+                request.getReviewedAt());
+    }
+
+    /**
+     * Records a manual review note. A verifier may review their own run; an
+     * administrator may review any run.
+     */
+    @Transactional
+    public VerificationResponse review(Long requestId, String username, String note) {
+        User user = requireUser(username);
+        VerificationRequest request = findAuthorized(requestId, user);
+        request.applyReview(user, note == null ? null : note.trim(), LocalDateTime.now());
+        requestRepository.save(request);
+        return get(requestId, username);
+    }
+
+    /** Counts the same rows the history page shows. */
+    @Transactional(readOnly = true)
+    public DecisionSummary summary(String username) {
+        return DecisionSummary.of(list(username));
+    }
+
+    /** CSV of the same rows the history page shows. */
+    @Transactional(readOnly = true)
+    public String exportCsv(String username) {
+        return VerificationCsv.render(list(username));
     }
 
     /** History: verifiers see their own runs, administrators see every run. */
     @Transactional(readOnly = true)
     public List<VerificationSummary> list(String username) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists."));
+        User user = requireUser(username);
 
         List<VerificationRequest> requests = isAdmin(user)
                 ? requestRepository.findAllByOrderByCreatedAtDesc()
@@ -244,7 +267,21 @@ public class VerificationService {
                 request.getDecision(),
                 request.getTrustScore() == null ? null : request.getTrustScore().doubleValue(),
                 request.getConfidence() == null ? null : request.getConfidence().doubleValue(),
-                request.getCreatedAt());
+                request.getCreatedAt(),
+                request.getReviewedAt() != null,
+                request.getReviewNote());
+    }
+
+    private VerificationRequest findAuthorized(Long requestId, User user) {
+        return (isAdmin(user)
+                ? requestRepository.findById(requestId)
+                : requestRepository.findByIdAndRequestedById(requestId, user.getId()))
+                .orElseThrow(() -> new IllegalArgumentException("Verification " + requestId + " was not found."));
+    }
+
+    private User requireUser(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists."));
     }
 
     private boolean isAdmin(User user) {
@@ -358,7 +395,10 @@ public class VerificationService {
                 TrustEngine.MODEL_VERSION,
                 conflicts,
                 request.getCreatedAt(),
-                evidence);
+                evidence,
+                request.getReviewNote(),
+                request.getReviewedBy() == null ? null : request.getReviewedBy().getUsername(),
+                request.getReviewedAt());
     }
 
     private Map<String, Object> vectorPayload(TrustVector vector) {

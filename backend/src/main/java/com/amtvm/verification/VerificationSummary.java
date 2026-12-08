@@ -13,5 +13,7 @@ public record VerificationSummary(Long requestId,
                                   String decision,
                                   Double trustScore,
                                   Double confidence,
-                                  LocalDateTime createdAt) {
+                                  LocalDateTime createdAt,
+                                  boolean reviewed,
+                                  String reviewNote) {
 }

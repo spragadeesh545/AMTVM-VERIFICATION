@@ -27,5 +27,8 @@ public record VerificationResponse(Long requestId,
                                    String modelVersion,
                                    List<ConflictView> conflicts,
                                    LocalDateTime createdAt,
-                                   List<EvidenceView> evidence) {
+                                   List<EvidenceView> evidence,
+                                   String reviewNote,
+                                   String reviewedBy,
+                                   LocalDateTime reviewedAt) {
 }

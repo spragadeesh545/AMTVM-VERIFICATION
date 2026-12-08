@@ -136,14 +136,19 @@ CREATE TABLE IF NOT EXISTS verification_requests (
     decision        VARCHAR(30),
     trust_score     DECIMAL(5, 4),
     confidence      DECIMAL(5, 4),
+    review_note     VARCHAR(500),
+    reviewed_by     BIGINT,
+    reviewed_at     DATETIME,
     created_at      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     completed_at    DATETIME,
     PRIMARY KEY (id),
     KEY idx_requests_requested_by (requested_by),
     KEY idx_requests_status (status),
     KEY idx_requests_created_at (created_at),
+    KEY idx_requests_reviewed_by (reviewed_by),
     CONSTRAINT fk_requests_certificate FOREIGN KEY (certificate_id) REFERENCES certificates (id),
     CONSTRAINT fk_requests_user FOREIGN KEY (requested_by) REFERENCES users (id),
+    CONSTRAINT fk_requests_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL,
     CONSTRAINT fk_requests_institution FOREIGN KEY (institution_id) REFERENCES institutions (id) ON DELETE SET NULL
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4

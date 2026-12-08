@@ -60,6 +60,16 @@ public class VerificationRequest {
     @Column(precision = 5, scale = 4)
     private BigDecimal confidence;
 
+    @Column(name = "review_note", length = 500)
+    private String reviewNote;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewed_by")
+    private User reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -141,5 +151,24 @@ public class VerificationRequest {
 
     public void setCompletedAt(LocalDateTime completedAt) {
         this.completedAt = completedAt;
+    }
+
+    public String getReviewNote() {
+        return reviewNote;
+    }
+
+    public User getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public LocalDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    /** Records a human review: who looked at it, when, and what they concluded. */
+    public void applyReview(User reviewer, String note, LocalDateTime when) {
+        this.reviewedBy = reviewer;
+        this.reviewNote = note;
+        this.reviewedAt = when;
     }
 }

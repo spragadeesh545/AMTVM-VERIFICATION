@@ -10,7 +10,9 @@ const PHASES = [
   { id: 4, title: "Evidence modules", done: true },
   { id: 5, title: "AMTVM engine", done: true },
   { id: 6, title: "Dashboard & report", done: true },
-  { id: 7, title: "Testing & evaluation", done: false },
+  { id: 7, title: "Testing & evaluation", done: true },
+  { id: 8, title: "Reliability hardening", done: true },
+  { id: 9, title: "Review, export & dashboard", done: true },
 ];
 
 export default function HomePage() {
