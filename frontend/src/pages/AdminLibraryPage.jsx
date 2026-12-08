@@ -4,6 +4,7 @@ import {
   deleteLibraryCertificate,
   getAdminLibrary,
   removeLibraryCertificate,
+  restoreLibraryCertificate,
   uploadLibraryCertificate,
 } from "../api/client";
 import AdminTabs from "../components/AdminTabs";
@@ -32,6 +33,8 @@ export default function AdminLibraryPage() {
   const [lastUpload, setLastUpload] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [showRemoved, setShowRemoved] = useState(false);
   const inputRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -84,16 +87,33 @@ export default function AdminLibraryPage() {
   async function handleRemove(row) {
     const confirmed = window.confirm(
       `Remove shared access for ${row.originalFilename}? Verifiers will no longer see it. ` +
-        "Existing verification results are kept.",
+        "Existing verification results are kept, and you can restore access later.",
     );
     if (!confirmed) return;
     setBusyId(row.id);
-    setError(null);
+    setActionError(null);
     try {
       await removeLibraryCertificate(row.id);
-      setRows((current) => current.filter((item) => item.id !== row.id));
+      setRows((current) =>
+        current.map((item) => (item.id === row.id ? { ...item, shared: false } : item)),
+      );
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRestore(row) {
+    setBusyId(row.id);
+    setActionError(null);
+    try {
+      await restoreLibraryCertificate(row.id);
+      setRows((current) =>
+        current.map((item) => (item.id === row.id ? { ...item, shared: true } : item)),
+      );
+    } catch (err) {
+      setActionError(err.message);
     } finally {
       setBusyId(null);
     }
@@ -105,18 +125,21 @@ export default function AdminLibraryPage() {
     );
     if (!confirmed) return;
     setBusyId(row.id);
-    setError(null);
+    setActionError(null);
     try {
       await deleteLibraryCertificate(row.id);
       setRows((current) => current.filter((item) => item.id !== row.id));
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
     } finally {
       setBusyId(null);
     }
   }
 
   const fields = lastUpload?.extraction?.fields;
+  const sharedCount = rows.filter((row) => row.shared).length;
+  const removedCount = rows.length - sharedCount;
+  const visibleRows = showRemoved ? rows : rows.filter((row) => row.shared);
 
   return (
     <div className="page">
@@ -215,18 +238,36 @@ export default function AdminLibraryPage() {
             <div>
               <h3>Library documents</h3>
               <p className="muted small">
-                {rows.length} document{rows.length === 1 ? "" : "s"} available to verifiers.
+                {sharedCount} document{sharedCount === 1 ? "" : "s"} available to verifiers
+                {removedCount > 0 ? ` · ${removedCount} removed from sharing` : ""}.
               </p>
             </div>
-            <button className="btn-ghost" type="button" onClick={load} disabled={loading}>
-              {loading ? "Refreshing…" : "Refresh"}
-            </button>
+            <div className="row-actions">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={showRemoved}
+                  onChange={(event) => setShowRemoved(event.target.checked)}
+                />
+                Show removed{removedCount > 0 ? ` (${removedCount})` : ""}
+              </label>
+              <button className="btn-ghost" type="button" onClick={load} disabled={loading}>
+                {loading ? "Refreshing…" : "Refresh"}
+              </button>
+            </div>
           </div>
 
           <p className="muted small">
             <strong>Remove access</strong> stops sharing but keeps the file and past results.{" "}
-            <strong>Delete</strong> permanently removes a document that has not been verified.
+            <strong>Restore access</strong> shares it again. <strong>Delete</strong> permanently
+            removes a document that has not been verified.
           </p>
+
+          {actionError && (
+            <p className="form-error" role="alert">
+              {actionError}
+            </p>
+          )}
 
           {loading && <p className="muted">Loading library…</p>}
 
@@ -236,12 +277,19 @@ export default function AdminLibraryPage() {
             </p>
           )}
 
-          {!loading && rows.length > 0 && (
+          {!loading && rows.length > 0 && visibleRows.length === 0 && (
+            <p className="muted small">
+              No documents are currently shared. Tick <strong>Show removed</strong> to restore one.
+            </p>
+          )}
+
+          {!loading && visibleRows.length > 0 && (
             <div className="table-scroll">
               <table className="history-table">
                 <thead>
                   <tr>
                     <th>File</th>
+                    <th>Status</th>
                     <th>Added by</th>
                     <th>Added</th>
                     <th>Checks</th>
@@ -250,13 +298,20 @@ export default function AdminLibraryPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
+                  {visibleRows.map((row) => (
                     <tr key={row.id}>
                       <td>
                         <span className="mono">{row.originalFilename}</span>
                         <div className="muted small">
                           {formatBytes(row.fileSize)} · {row.contentType}
                         </div>
+                      </td>
+                      <td>
+                        <span
+                          className={`badge ${row.shared ? "badge-active" : "badge-pending"}`}
+                        >
+                          {row.shared ? "Shared" : "Removed"}
+                        </span>
                       </td>
                       <td>{row.uploadedByFullName ?? row.uploadedByUsername ?? "—"}</td>
                       <td className="muted small">{formatDate(row.uploadedAt)}</td>
@@ -282,14 +337,25 @@ export default function AdminLibraryPage() {
                               Open
                             </Link>
                           ) : null}
-                          <button
-                            className="btn-small btn-small-warn"
-                            type="button"
-                            disabled={busyId === row.id}
-                            onClick={() => handleRemove(row)}
-                          >
-                            Remove access
-                          </button>
+                          {row.shared ? (
+                            <button
+                              className="btn-small btn-small-warn"
+                              type="button"
+                              disabled={busyId === row.id}
+                              onClick={() => handleRemove(row)}
+                            >
+                              Remove access
+                            </button>
+                          ) : (
+                            <button
+                              className="btn-small"
+                              type="button"
+                              disabled={busyId === row.id}
+                              onClick={() => handleRestore(row)}
+                            >
+                              Restore access
+                            </button>
+                          )}
                           <button
                             className="btn-small btn-small-danger"
                             type="button"

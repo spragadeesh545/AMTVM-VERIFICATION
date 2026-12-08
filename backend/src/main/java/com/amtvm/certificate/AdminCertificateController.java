@@ -50,6 +50,13 @@ public class AdminCertificateController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Put a removed document back into every verifier's library. */
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<Void> restore(@PathVariable Long id) {
+        libraryService.restoreToLibrary(id);
+        return ResponseEntity.noContent().build();
+    }
+
     /** Permanently delete a document that has never been verified. */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

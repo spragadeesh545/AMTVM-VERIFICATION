@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
  * @param verificationCount how many verifiers have checked this document
  * @param lastDecision      the most recent decision, or null when nobody has checked it
  * @param lastVerificationId the most recent request id, so the UI can open the result
+ * @param shared            true when verifiers can currently see the document
  */
 public record CertificateSummary(Long id,
                                  String originalFilename,
@@ -20,5 +21,6 @@ public record CertificateSummary(Long id,
                                  boolean verifiedByMe,
                                  long verificationCount,
                                  String lastDecision,
-                                 Long lastVerificationId) {
+                                 Long lastVerificationId,
+                                 boolean shared) {
 }

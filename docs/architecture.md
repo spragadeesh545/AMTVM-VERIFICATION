@@ -302,14 +302,22 @@ also removes the audit row.
 
 **Shared certificate library**
 
-`certificates.shared` distinguishes the two upload paths:
+`certificates.shared` controls current visibility; `certificates.library_document` marks a
+document that an administrator added to the library. The second flag survives Remove access,
+so a removed document can still be listed, restored or deleted:
 
-- `POST /api/certificates` (verifier) stores `shared = false`; only the uploader may verify it.
-- `POST /api/admin/certificates` (admin) stores `shared = true`; every verifier may verify it.
+- `POST /api/certificates` (verifier) stores `shared = false` and `library_document = false`;
+  only the uploader may verify it.
+- `POST /api/admin/certificates` (admin) stores both flags as `true`; every verifier may
+  verify it.
 - `GET /api/certificates/library` lists shared documents with the caller's own latest
   result (`verifiedByMe`) and the total verification count.
+- `GET /api/admin/certificates` lists every library document, including removed ones, and
+  returns the `shared` flag so the UI can label each row.
 - `POST /api/admin/certificates/{id}/remove` clears `shared`, so the document leaves every
   verifier's library while the stored file and existing results stay for audit.
+- `POST /api/admin/certificates/{id}/restore` sets `shared` again, making the document
+  visible to verifiers once more.
 - `DELETE /api/admin/certificates/{id}` deletes the row and stored file, but only when the
   document has no verification history. Deleting verified documents would erase audit
   evidence, so that case is refused in the service.
@@ -413,11 +421,13 @@ sanity check on the rules, not a claim of real-world accuracy.
 `password_reset_tokens` stores only the SHA-256 hash of the one-time token, together
 with its expiry and use time.
 
-`certificates.shared` marks an administrator library upload. The index
-`idx_certificates_shared` supports the library listing query. Records use
-`academic_records.record_status` (`ACTIVE`/`RETIRED`) so retirement does not delete
-history. On an existing database, apply `backend/src/main/resources/db/phase11-migration.sql`
-once.
+`certificates.shared` controls whether verifiers can see a library document, and
+`certificates.library_document` marks the documents that belong to the library at all.
+The indexes `idx_certificates_shared` and `idx_certificates_library` support the two listing
+queries. Records use `academic_records.record_status` (`ACTIVE`/`RETIRED`) so retirement does
+not delete history. On an existing database, apply
+`backend/src/main/resources/db/phase11-migration.sql` and
+`backend/src/main/resources/db/phase12-migration.sql` once, in that order.
 
 ## 9. Security posture
 

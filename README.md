@@ -218,9 +218,10 @@ Health check: http://localhost:8080/api/health
 | `POST` | `/api/admin/academic-records/{id}/retire` | admin | Stop using a record for verification |
 | `DELETE` | `/api/admin/academic-records/{id}` | admin | Permanently delete a record |
 | `POST` | `/api/admin/academic-records/prefill` | admin | Read a PDF and return fields for the form (nothing is saved) |
-| `GET` | `/api/admin/certificates` | admin | List documents in the shared library |
+| `GET` | `/api/admin/certificates` | admin | List library documents, including removed ones |
 | `POST` | `/api/admin/certificates` | admin | Add a certificate to the shared library |
 | `POST` | `/api/admin/certificates/{id}/remove` | admin | Stop sharing a document; keep its results for audit |
+| `POST` | `/api/admin/certificates/{id}/restore` | admin | Share a removed document again |
 | `DELETE` | `/api/admin/certificates/{id}` | admin | Permanently delete a never-verified library document |
 | `GET` | `/api/certificates/library` | verifier | Documents a verifier may check |
 | `GET` | `/api/health` | public | Backend + database status |
@@ -385,11 +386,13 @@ it under **Shared library** and run their own verification. A verifier's own upl
 private to that verifier. If a verifier tries to check a private document uploaded by
 someone else, the service refuses with `403`.
 
-**Removing a certificate.** The library table has two actions. **Remove access** clears
+**Removing a certificate.** The library table has three actions. **Remove access** clears
 `shared`, so verifiers no longer see the document, while the stored file and any earlier
-verification results remain for audit. **Delete** removes the document and its stored file
-permanently; it is only offered when nobody has verified the document. Once verification
-history exists, the correct action is Remove access, so the audit trail is not erased.
+verification results remain for audit. **Restore access** shares it again; removed documents
+stay in the administrator table behind the **Show removed** toggle, so they never become
+unreachable. **Delete** removes the document and its stored file permanently; it is only
+offered when nobody has verified the document. Once verification history exists, the correct
+action is Remove access, so the audit trail is not erased.
 
 **Role separation.** Running a verification requires `ROLE_VERIFIER`; adding data or
 documents requires `ROLE_ADMIN`. The administrator cannot run a verification, and the

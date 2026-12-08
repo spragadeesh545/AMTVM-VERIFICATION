@@ -59,6 +59,14 @@ public class Certificate {
     @Column(nullable = false)
     private boolean shared = false;
 
+    /**
+     * True for a document that was uploaded by an administrator into the library.
+     * It stays true after {@link #shared} is cleared, so the administrator can
+     * still list, restore or delete a removed document.
+     */
+    @Column(name = "library_document", nullable = false)
+    private boolean libraryDocument = false;
+
     @CreationTimestamp
     @Column(name = "uploaded_at", nullable = false, updatable = false)
     private LocalDateTime uploadedAt;
@@ -116,6 +124,14 @@ public class Certificate {
 
     public void setShared(boolean shared) {
         this.shared = shared;
+    }
+
+    public boolean isLibraryDocument() {
+        return libraryDocument;
+    }
+
+    public void setLibraryDocument(boolean libraryDocument) {
+        this.libraryDocument = libraryDocument;
     }
 
     public LocalDateTime getUploadedAt() {

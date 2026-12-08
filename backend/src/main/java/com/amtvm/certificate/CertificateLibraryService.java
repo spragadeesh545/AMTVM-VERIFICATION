@@ -49,12 +49,21 @@ public class CertificateLibraryService {
 
     /**
      * Removes a document from the shared library. Verifiers stop seeing it, but the
-     * stored file and any earlier verification results are kept for audit.
+     * stored file and any earlier verification results are kept for audit. The row
+     * stays in the administrator view so it can be restored later.
      */
     @Transactional
     public void removeFromLibrary(Long certificateId) {
-        Certificate certificate = requireSharedCertificate(certificateId);
+        Certificate certificate = requireLibraryCertificate(certificateId);
         certificate.setShared(false);
+        certificateRepository.save(certificate);
+    }
+
+    /** Puts a previously removed document back into every verifier's library. */
+    @Transactional
+    public void restoreToLibrary(Long certificateId) {
+        Certificate certificate = requireLibraryCertificate(certificateId);
+        certificate.setShared(true);
         certificateRepository.save(certificate);
     }
 
@@ -65,7 +74,7 @@ public class CertificateLibraryService {
      */
     @Transactional
     public void delete(Long certificateId) {
-        Certificate certificate = requireSharedCertificate(certificateId);
+        Certificate certificate = requireLibraryCertificate(certificateId);
         if (requestRepository.existsByCertificateId(certificateId)) {
             throw new IllegalArgumentException(
                     "This library document has verification history. Remove access instead of deleting it.");
@@ -74,11 +83,11 @@ public class CertificateLibraryService {
         storageService.delete(certificate.getStoragePath());
     }
 
-    /** Administrator view: every library document and how often it was checked. */
+    /** Administrator view: every library document, including removed ones. */
     @Transactional(readOnly = true)
     public List<CertificateSummary> listForAdmin() {
         List<CertificateSummary> rows = new ArrayList<>();
-        for (Certificate certificate : certificateRepository.findBySharedTrueOrderByUploadedAtDesc()) {
+        for (Certificate certificate : certificateRepository.findByLibraryDocumentTrueOrderByUploadedAtDesc()) {
             List<VerificationRequest> requests =
                     requestRepository.findByCertificateIdOrderByCreatedAtDesc(certificate.getId());
             VerificationRequest latest = requests.isEmpty() ? null : requests.get(0);
@@ -122,15 +131,17 @@ public class CertificateLibraryService {
                 verifiedByMe,
                 verificationCount,
                 displayed == null ? null : displayed.getDecision(),
-                displayed == null ? null : displayed.getId());
+                displayed == null ? null : displayed.getId(),
+                certificate.isShared());
     }
 
-    private Certificate requireSharedCertificate(Long certificateId) {
+    /** Only documents added through the library may be removed, restored or deleted. */
+    private Certificate requireLibraryCertificate(Long certificateId) {
         Certificate certificate = certificateRepository.findById(certificateId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Certificate " + certificateId + " was not found."));
-        if (!certificate.isShared()) {
-            throw new IllegalArgumentException("This document is not in the shared library.");
+        if (!certificate.isLibraryDocument()) {
+            throw new IllegalArgumentException("This document is not part of the certificate library.");
         }
         return certificate;
     }

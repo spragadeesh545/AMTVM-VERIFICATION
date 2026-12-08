@@ -14,4 +14,6 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
     long countBySha256Hash(String sha256Hash);
 
     List<Certificate> findBySharedTrueOrderByUploadedAtDesc();
+
+    List<Certificate> findByLibraryDocumentTrueOrderByUploadedAtDesc();
 }

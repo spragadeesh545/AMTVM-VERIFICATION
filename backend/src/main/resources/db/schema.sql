@@ -121,13 +121,19 @@ CREATE TABLE IF NOT EXISTS certificates (
     sha256_hash       CHAR(64)     NOT NULL,
     storage_path      VARCHAR(500) NOT NULL,
     -- shared = 1: added to the administrator's certificate library.
-    -- Every verifier may open and verify it. shared = 0: a verifier's own upload.
+    -- Every verifier may open and verify it. shared = 0: a verifier's own upload
+    -- or a library document whose access was removed.
     shared            TINYINT(1)   NOT NULL DEFAULT 0,
+    -- library_document = 1: uploaded by an administrator into the library.
+    -- It stays 1 after `shared` is cleared, so removed documents can be
+    -- listed and restored instead of becoming unreachable.
+    library_document  TINYINT(1)   NOT NULL DEFAULT 0,
     uploaded_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_certificates_sha256 (sha256_hash),
     KEY idx_certificates_uploaded_by (uploaded_by),
     KEY idx_certificates_shared (shared),
+    KEY idx_certificates_library (library_document),
     CONSTRAINT fk_certificates_user FOREIGN KEY (uploaded_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4

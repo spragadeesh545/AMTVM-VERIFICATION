@@ -70,6 +70,7 @@ public class CertificateService {
                 stored.sha256Hash(),
                 stored.path());
         certificate.setShared(shared);
+        certificate.setLibraryDocument(shared);
         certificateRepository.save(certificate);
 
         List<String> warnings = new ArrayList<>(extraction.warnings());
