@@ -40,8 +40,18 @@ public class CertificateService {
         this.userRepository = userRepository;
     }
 
+    /** A verifier's private upload: only the uploader may verify it. */
     @Transactional
     public CertificateUploadResponse upload(MultipartFile file, String username) {
+        return upload(file, username, false);
+    }
+
+    /**
+     * Stores a certificate. {@code shared} marks an administrator library upload,
+     * which every verifier may verify.
+     */
+    @Transactional
+    public CertificateUploadResponse upload(MultipartFile file, String username, boolean shared) {
         StoredFile stored = storageService.store(file);
         boolean duplicate = certificateRepository.existsBySha256Hash(stored.sha256Hash());
 
@@ -51,14 +61,16 @@ public class CertificateService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists"));
 
-        Certificate certificate = certificateRepository.save(new Certificate(
+        Certificate certificate = new Certificate(
                 user,
                 stored.originalFilename(),
                 stored.storedFilename(),
                 stored.contentType(),
                 stored.size(),
                 stored.sha256Hash(),
-                stored.path()));
+                stored.path());
+        certificate.setShared(shared);
+        certificateRepository.save(certificate);
 
         List<String> warnings = new ArrayList<>(extraction.warnings());
         if (duplicate) {

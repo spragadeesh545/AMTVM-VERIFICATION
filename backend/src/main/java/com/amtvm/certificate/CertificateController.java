@@ -1,6 +1,7 @@
 package com.amtvm.certificate;
 
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +26,7 @@ public class CertificateController {
         this.certificateService = certificateService;
     }
 
+    @PreAuthorize("hasRole('VERIFIER')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public CertificateUploadResponse upload(@RequestParam("file") MultipartFile file,
                                             @AuthenticationPrincipal UserDetails principal) {

@@ -8,6 +8,7 @@ import { useAuth } from "../auth/AuthContext";
 export default function AppHeader() {
   const { user, signOut, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const isVerifier = user?.roles?.includes("ROLE_VERIFIER") ?? false;
 
   function handleSignOut() {
     signOut();
@@ -25,8 +26,11 @@ export default function AppHeader() {
       </Link>
 
       <nav className="nav">
-        <NavLink to="/dashboard">Dashboard</NavLink>
-        <NavLink to="/upload">Upload</NavLink>
+        <NavLink to="/dashboard" end>
+          Dashboard
+        </NavLink>
+        {isVerifier && <NavLink to="/upload">Upload</NavLink>}
+        {isVerifier && <NavLink to="/library">Shared library</NavLink>}
         <NavLink to="/history">History</NavLink>
         {isAdmin && <NavLink to="/admin/users">Administration</NavLink>}
       </nav>

@@ -7,7 +7,7 @@ A web-based academic certificate verification platform that assesses authenticit
 weights to reliability and availability, and produces an **explainable** trust score and
 decision.
 
-> **Status:** Phase 10 — public site, account approval, password reset and account settings.
+> **Status:** Trusted-record administration and a shared certificate library for verifiers.
 
 ---
 
@@ -78,7 +78,8 @@ AMTVM-VERIFICATION/
 │       ├── admin/           (Phase 10) administrator account approval
 │       ├── institution/     (Phase 2) institutions
 │       ├── academicrecord/  (Phase 2) trusted mock records
-│       ├── certificate/     (Phase 3) upload & safe storage
+│       ├── trustregistry/   administrator trusted-record management
+│       ├── certificate/     (Phase 3) upload, safe storage & shared library
 │       ├── extraction/      (Phase 3) PDFBox, OCR, ZXing
 │       ├── evidence/        (Phase 4) one class per evidence source
 │       ├── trust/           (Phase 5) AMTVM — pure Java, no Spring/JPA
@@ -135,8 +136,12 @@ These accounts are created automatically on first start by `DataSeeder`. They ar
 
 | Username | Password | Roles |
 |---|---|---|
-| `admin` | `Admin@123` | `ROLE_ADMIN`, `ROLE_VERIFIER` |
+| `admin` | `Admin@123` | `ROLE_ADMIN` |
 | `verifier` | `Verifier@123` | `ROLE_VERIFIER` |
+
+Roles are separate on purpose: the administrator manages accounts, trusted records and the
+shared certificate library, while a verifier runs the evidence checks. If an older database
+seeded `admin` with both roles, startup removes `ROLE_VERIFIER` from that account.
 
 Passwords are hashed with BCrypt before storage. Plain-text passwords are never
 written to the database or to the logs.
@@ -206,9 +211,19 @@ Health check: http://localhost:8080/api/health
 | `GET` | `/api/admin/users` | admin | List accounts for approval (optional `?status=`) |
 | `POST` | `/api/admin/users/{id}/approve` | admin | Approve a pending account |
 | `POST` | `/api/admin/users/{id}/reject` | admin | Reject an account and disable it |
+| `GET` | `/api/admin/institutions` | admin | Active institutions for the trusted-record form |
+| `GET` | `/api/admin/academic-records` | admin | List every trusted record, active and retired |
+| `POST` | `/api/admin/academic-records` | admin | Add a trusted record |
+| `PUT` | `/api/admin/academic-records/{id}` | admin | Edit a trusted record |
+| `POST` | `/api/admin/academic-records/{id}/retire` | admin | Stop using a record for verification |
+| `DELETE` | `/api/admin/academic-records/{id}` | admin | Permanently delete a record |
+| `POST` | `/api/admin/academic-records/prefill` | admin | Read a PDF and return fields for the form (nothing is saved) |
+| `GET` | `/api/admin/certificates` | admin | List documents in the shared library |
+| `POST` | `/api/admin/certificates` | admin | Add a certificate to the shared library |
+| `GET` | `/api/certificates/library` | verifier | Documents a verifier may check |
 | `GET` | `/api/health` | public | Backend + database status |
-| `POST` | `/api/certificates` | token | Upload a certificate (multipart `file`) |
-| `POST` | `/api/verifications` | token | Run all evidence checks for an uploaded certificate |
+| `POST` | `/api/certificates` | verifier | Upload a private certificate (multipart `file`) |
+| `POST` | `/api/verifications` | verifier | Run all evidence checks for a shared or own certificate |
 | `GET` | `/api/verifications` | token | Verification history (own runs; all runs for an administrator) |
 | `GET` | `/api/verifications/summary` | token | Counts by decision for the same history |
 | `GET` | `/api/verifications/export.csv` | token | Download the same history as CSV |
@@ -341,6 +356,41 @@ If SMTP is not configured, the reset link is written to the backend log and the
 interface shows a clearly labelled **demo reset link** instead of claiming an email was
 sent. To send real email, add `spring.mail.*` settings to `application-local.yml` (an
 example is included) and set `app.auth.reset.expose-link` to `false`.
+
+### Administration, trusted records and the shared library
+
+Administration is one area with three tabs:
+
+| Tab | Page | What the administrator does |
+|---|---|---|
+| Users | `/admin/users` | Review and approve self-registered verifier accounts |
+| Trusted records | `/admin/records` | Add, edit, retire or delete the academic data used for comparison |
+| Certificate library | `/admin/library` | Add a certificate once so every verifier can check it |
+
+**Adding trusted data.** A record is entered with the institution, register number,
+student name, course, department, CGPA, passing year and certificate ID. A PDF can be
+uploaded to **prefill** the form: the backend extracts the text and QR fields, then deletes
+the temporary file. Nothing is saved until the administrator reviews the values and
+submits the form. Register numbers are unique within one institution.
+
+A record can be **retired** or **permanently deleted**. Retiring keeps the row for audit
+but removes it from verification; only `ACTIVE` records are used for comparison. Delete
+removes the row completely and cannot be undone.
+
+**Adding a certificate.** An administrator uploads a PDF or image from the certificate
+library tab. The file is stored normally and marked `shared`; every verifier can then see
+it under **Shared library** and run their own verification. A verifier's own upload stays
+private to that verifier. If a verifier tries to check a private document uploaded by
+someone else, the service refuses with `403`.
+
+**Role separation.** Running a verification requires `ROLE_VERIFIER`; adding data or
+documents requires `ROLE_ADMIN`. The administrator cannot run a verification, and the
+verifier cannot call any `/api/admin/**` endpoint. Both paths use the same seven evidence
+modules and the same AMTVM trust engine — the trust model, weights, thresholds, decisions
+and evaluation results are unchanged.
+
+All institutions and academic records remain **mock data**. No real college or university
+is contacted, and the record screen says so.
 
 ---
 
@@ -482,6 +532,7 @@ Extraction notes:
 | 8 | Formal model, conformance tests, scan robustness | ✅ |
 | 9 | Manual review notes, CSV export, decision dashboard | ✅ |
 | 10 | Public site, signup approval, password reset, account page | ✅ |
+| 11 | Trusted-record administration, shared certificate library | ✅ |
 
 ---
 

@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -65,10 +66,15 @@ public class SecurityConfig {
                                 "/api/auth/signup",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
-                                "/api/health").permitAll()
+                                "/api/health",
+                                "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                .exceptionHandling(handling -> handling.authenticationEntryPoint(this::writeUnauthorized))
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint(this::writeUnauthorized)
+                        // Write the 403 directly. sendError() would dispatch to /error,
+                        // which is a second secured request and used to turn the 403 into a 401.
+                        .accessDeniedHandler(this::writeForbidden))
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -81,5 +87,14 @@ public class SecurityConfig {
         response.getWriter().write(
                 "{\"status\":401,\"error\":\"Unauthorized\","
                         + "\"message\":\"Authentication is required to access this resource.\"}");
+    }
+
+    private void writeForbidden(HttpServletRequest request, HttpServletResponse response,
+                                AccessDeniedException exception) throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.getWriter().write(
+                "{\"status\":403,\"error\":\"Forbidden\","
+                        + "\"message\":\"You do not have permission to perform this action.\"}");
     }
 }

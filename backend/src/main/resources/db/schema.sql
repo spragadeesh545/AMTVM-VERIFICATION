@@ -120,10 +120,14 @@ CREATE TABLE IF NOT EXISTS certificates (
     file_size         BIGINT       NOT NULL,
     sha256_hash       CHAR(64)     NOT NULL,
     storage_path      VARCHAR(500) NOT NULL,
+    -- shared = 1: added to the administrator's certificate library.
+    -- Every verifier may open and verify it. shared = 0: a verifier's own upload.
+    shared            TINYINT(1)   NOT NULL DEFAULT 0,
     uploaded_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_certificates_sha256 (sha256_hash),
     KEY idx_certificates_uploaded_by (uploaded_by),
+    KEY idx_certificates_shared (shared),
     CONSTRAINT fk_certificates_user FOREIGN KEY (uploaded_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4

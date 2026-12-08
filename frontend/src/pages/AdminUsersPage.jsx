@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { approveUser, getAdminUsers, rejectUser } from "../api/client";
+import AdminTabs from "../components/AdminTabs";
 import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
 
@@ -69,6 +70,8 @@ export default function AdminUsersPage() {
       <AppHeader />
 
       <main className="content">
+        <AdminTabs />
+
         <section className="hero">
           <h2>Account approvals</h2>
           <p>

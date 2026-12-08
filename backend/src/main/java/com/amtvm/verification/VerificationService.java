@@ -11,6 +11,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -90,11 +91,22 @@ public class VerificationService {
 
     @Transactional
     public VerificationResponse verify(Long certificateId, String username) {
+        User user = requireUser(username);
+
+        // Separation of duties: administrators add documents to the library,
+        // verifiers run the checks. A verifier may check their own upload or a
+        // document the administrator shared.
+        if (!isVerifier(user)) {
+            throw new AccessDeniedException("Only verifier accounts can run a verification.");
+        }
+
         Certificate certificate = certificateRepository.findById(certificateId)
                 .orElseThrow(() -> new IllegalArgumentException("Certificate " + certificateId + " was not found."));
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists."));
+        if (!certificate.isShared() && !isUploader(certificate, user)) {
+            throw new AccessDeniedException(
+                    "This certificate belongs to another user. Use the shared certificate library.");
+        }
 
         ExtractionResult extraction = extractor.extract(
                 Paths.get(certificate.getStoragePath()), certificate.getContentType());
@@ -288,6 +300,15 @@ public class VerificationService {
         return user.getRoles().stream().anyMatch(role -> "ROLE_ADMIN".equals(role.getName()));
     }
 
+    private boolean isVerifier(User user) {
+        return user.getRoles().stream().anyMatch(role -> "ROLE_VERIFIER".equals(role.getName()));
+    }
+
+    private boolean isUploader(Certificate certificate, User user) {
+        return certificate.getUploadedBy() != null
+                && certificate.getUploadedBy().getId().equals(user.getId());
+    }
+
     private List<EvidenceResult> runModules(EvidenceContext context) {
         List<EvidenceResult> results = new ArrayList<>();
         for (EvidenceModule module : modules) {
@@ -316,13 +337,15 @@ public class VerificationService {
         }
         if (institution != null) {
             AcademicRecord byInstitution = academicRecordRepository
-                    .findByInstitutionIdAndRegisterNumber(institution.getId(), registerNumber)
+                    .findByInstitutionIdAndRegisterNumberAndRecordStatus(
+                            institution.getId(), registerNumber, AcademicRecordRepository.ACTIVE)
                     .orElse(null);
             if (byInstitution != null) {
                 return byInstitution;
             }
         }
-        List<AcademicRecord> candidates = academicRecordRepository.findByRegisterNumber(registerNumber);
+        List<AcademicRecord> candidates = academicRecordRepository
+                .findByRegisterNumberAndRecordStatus(registerNumber, AcademicRecordRepository.ACTIVE);
         return candidates.size() == 1 ? candidates.get(0) : null;
     }
 

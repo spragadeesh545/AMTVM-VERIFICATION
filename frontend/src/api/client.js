@@ -91,4 +91,46 @@ export const approveUser = (id) =>
 export const rejectUser = (id) =>
   api.post(`/api/admin/users/${id}/reject`).then((res) => res.data);
 
+// --- Administration: trusted academic records -----------------------------
+export const getInstitutions = () =>
+  api.get("/api/admin/institutions").then((res) => res.data);
+export const getTrustRecords = () =>
+  api.get("/api/admin/academic-records").then((res) => res.data);
+export const createTrustRecord = (payload) =>
+  api.post("/api/admin/academic-records", payload).then((res) => res.data);
+export const updateTrustRecord = (id, payload) =>
+  api.put(`/api/admin/academic-records/${id}`, payload).then((res) => res.data);
+export const retireTrustRecord = (id) =>
+  api.post(`/api/admin/academic-records/${id}/retire`).then((res) => res.data);
+export const deleteTrustRecord = (id) =>
+  api.delete(`/api/admin/academic-records/${id}`).then((res) => res.data);
+export const prefillTrustRecord = (file) => {
+  const form = new FormData();
+  form.append("file", file);
+  return api
+    .post("/api/admin/academic-records/prefill", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })
+    .then((res) => res.data);
+};
+
+// --- Administration: shared certificate library ---------------------------
+export const getAdminLibrary = () =>
+  api.get("/api/admin/certificates").then((res) => res.data);
+export const uploadLibraryCertificate = (file) => {
+  const form = new FormData();
+  form.append("file", file);
+  return api
+    .post("/api/admin/certificates", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })
+    .then((res) => res.data);
+};
+
+// --- Verifier: shared certificate library ---------------------------------
+export const getSharedCertificates = () =>
+  api.get("/api/certificates/library").then((res) => res.data);
+export const runVerification = (certificateId) =>
+  api.post("/api/verifications", { certificateId }).then((res) => res.data);
+
 export default api;

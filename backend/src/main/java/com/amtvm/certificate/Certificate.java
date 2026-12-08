@@ -52,6 +52,13 @@ public class Certificate {
     @Column(name = "storage_path", nullable = false, length = 500)
     private String storagePath;
 
+    /**
+     * A shared certificate belongs to the administrator's library: any verifier
+     * may open and verify it. A private certificate is a verifier's own upload.
+     */
+    @Column(nullable = false)
+    private boolean shared = false;
+
     @CreationTimestamp
     @Column(name = "uploaded_at", nullable = false, updatable = false)
     private LocalDateTime uploadedAt;
@@ -101,6 +108,14 @@ public class Certificate {
 
     public String getStoragePath() {
         return storagePath;
+    }
+
+    public boolean isShared() {
+        return shared;
+    }
+
+    public void setShared(boolean shared) {
+        this.shared = shared;
     }
 
     public LocalDateTime getUploadedAt() {

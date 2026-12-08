@@ -68,9 +68,10 @@ Academic Record Comparison      Document Integrity Checks
 | 9 | Conflict Detection | `trust` | Contradiction identification |
 | 10 | Verification Report | `verification` | Explainable report generation |
 | 11 | Verification History | `verification` | Request history and retrieval |
-| 12 | Institution & Record Management | `institution`, `academicrecord` | Mock institutions and records |
+| 12 | Institution & Record Management | `institution`, `academicrecord` | Mock institutions and trusted records |
 | 13 | Evaluation Harness | `evaluation`, `tools` | Labelled dataset, baseline comparison, metrics |
 | 14 | Administration | `admin` | Administrator approval of self-registered accounts |
+| 15 | Trusted-record & Library Administration | `trustregistry`, `certificate` | Admin CRUD for trusted records and the shared certificate library |
 
 ## 3. Design rules
 
@@ -276,6 +277,43 @@ The result page also shows a field-by-field table (document value, trusted value
 for the academic-record evidence, so a verifier can see *which* field differed instead of
 only an aggregate status.
 
+### 6.5 Trusted-record administration and shared library
+
+Two administrator workflows supply the data a verifier needs. Neither changes the trust
+model; they only change which documents and records are available.
+
+**Trusted records** (`com.amtvm.trustregistry`)
+
+| Endpoint | Behaviour |
+|---|---|
+| `GET /api/admin/institutions` | Active institutions for the form |
+| `GET /api/admin/academic-records` | Every record with its institution, active and retired |
+| `POST /api/admin/academic-records` | Add a record; register number unique per institution |
+| `PUT /api/admin/academic-records/{id}` | Edit a record |
+| `POST /api/admin/academic-records/{id}/retire` | Keep the row, set `record_status = RETIRED` |
+| `DELETE /api/admin/academic-records/{id}` | Permanent delete |
+| `POST /api/admin/academic-records/prefill` | Extract a PDF's fields for the form and delete the temporary upload |
+
+Verification reads only `record_status = ACTIVE` rows through
+`findByInstitutionIdAndRegisterNumberAndRecordStatus` and
+`findByRegisterNumberAndRecordStatus`. A retired record therefore becomes
+`UNAVAILABLE` evidence instead of being trusted; deleting it has the same effect and
+also removes the audit row.
+
+**Shared certificate library**
+
+`certificates.shared` distinguishes the two upload paths:
+
+- `POST /api/certificates` (verifier) stores `shared = false`; only the uploader may verify it.
+- `POST /api/admin/certificates` (admin) stores `shared = true`; every verifier may verify it.
+- `GET /api/certificates/library` lists shared documents with the caller's own latest
+  result (`verifiedByMe`) and the total verification count.
+
+`VerificationService.verify` enforces both rules: the caller must have
+`ROLE_VERIFIER`, and the certificate must be shared or uploaded by that verifier. The
+administrator uploads the document but cannot run the check, so the person who supplies
+the reference material is not the person who signs off the result.
+
 ## 7. Evaluation harness (implemented in Phase 7)
 
 The evaluation is an **offline** tool, not part of the request flow. It is enabled with
@@ -370,6 +408,12 @@ sanity check on the rules, not a claim of real-world accuracy.
 `password_reset_tokens` stores only the SHA-256 hash of the one-time token, together
 with its expiry and use time.
 
+`certificates.shared` marks an administrator library upload. The index
+`idx_certificates_shared` supports the library listing query. Records use
+`academic_records.record_status` (`ACTIVE`/`RETIRED`) so retirement does not delete
+history. On an existing database, apply `backend/src/main/resources/db/phase11-migration.sql`
+once.
+
 ## 9. Security posture
 
 - Passwords hashed with BCrypt; never stored or logged in plain text.
@@ -377,6 +421,9 @@ with its expiry and use time.
   one letter and one number).
 - Role-based access control: `ROLE_ADMIN`, `ROLE_VERIFIER`.
 - Public signup can only create `ROLE_VERIFIER`; administrators are provisioned separately.
+- Separation of duties: `/api/admin/**` requires `ROLE_ADMIN`; uploading a private
+  certificate and running a verification require `ROLE_VERIFIER`. A verifier only sees a
+  shared document or their own private upload.
 - New accounts stay `PENDING` until an administrator approves them.
 - Password-reset tokens are random, single-use, expire after 30 minutes and are stored
   only as hashes. Unknown emails receive the same neutral response as known ones.

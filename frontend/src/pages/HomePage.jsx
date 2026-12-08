@@ -69,11 +69,20 @@ export default function HomePage() {
 
       <main className="content">
         <section className="hero">
-          <h2>Welcome back, {user?.fullName?.split(" ")[0] ?? "Verifier"}</h2>
-          <p>
-            Upload a certificate to run the seven evidence checks, or open your history to
-            review earlier results. Every decision keeps its reason and the evidence behind it.
-          </p>
+          <h2>Welcome back, {user?.fullName?.split(" ")[0] ?? "there"}</h2>
+          {isAdmin ? (
+            <p>
+              Review account requests, maintain the trusted record registry and add
+              certificates to the shared library. Verifiers run the evidence checks, so the
+              administration area never changes a decision itself.
+            </p>
+          ) : (
+            <p>
+              Upload a certificate to run the seven evidence checks, or open the shared library
+              to verify a document added by an administrator. Every decision keeps its reason
+              and the evidence behind it.
+            </p>
+          )}
         </section>
 
         {isAdmin && pendingAccounts > 0 && (
@@ -107,14 +116,37 @@ export default function HomePage() {
             <section className="grid">
               <article className="card">
                 <h3>Quick actions</h3>
-                <p className="muted small">Start a new verification or review earlier runs.</p>
+                <p className="muted small">
+                  {isAdmin
+                    ? "Maintain the trusted data and the shared certificate library."
+                    : "Start a new verification or review earlier runs."}
+                </p>
                 <div className="quick-actions">
-                  <Link className="btn" to="/upload">
-                    Upload certificate
-                  </Link>
-                  <Link className="btn-ghost" to="/history">
-                    Open history
-                  </Link>
+                  {isAdmin ? (
+                    <>
+                      <Link className="btn" to="/admin/records">
+                        Trusted records
+                      </Link>
+                      <Link className="btn-ghost" to="/admin/library">
+                        Certificate library
+                      </Link>
+                      <Link className="btn-ghost" to="/admin/users">
+                        Account approvals
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <Link className="btn" to="/upload">
+                        Upload certificate
+                      </Link>
+                      <Link className="btn-ghost" to="/library">
+                        Shared library
+                      </Link>
+                      <Link className="btn-ghost" to="/history">
+                        Open history
+                      </Link>
+                    </>
+                  )}
                 </div>
               </article>
 
@@ -141,14 +173,20 @@ export default function HomePage() {
                 <div className="card-head">
                   <div>
                     <h3>Recent verifications</h3>
-                    <p className="muted small">Your five most recent runs.</p>
+                    <p className="muted small">
+                      {isAdmin
+                        ? "The five most recent runs from all verifiers."
+                        : "Your five most recent runs."}
+                    </p>
                   </div>
                   <Link to="/history">View all</Link>
                 </div>
 
                 {!loading && recent.length === 0 && (
                   <p className="muted small">
-                    No verifications yet. Upload a certificate to begin.
+                    {isAdmin
+                      ? "No verifications have been run yet."
+                      : "No verifications yet. Upload a certificate to begin."}
                   </p>
                 )}
 

@@ -72,10 +72,13 @@ public class DataSeeder implements ApplicationRunner {
         if (!userRepository.existsByUsername("admin")) {
             User admin = new User("admin", "admin@amtvm.local", "AMTVM Administrator",
                     passwordEncoder.encode("Admin@123"));
+            // Separation of duties: the administrator manages users, trusted records and
+            // the certificate library. Verification is performed by verifier accounts.
             admin.addRole(adminRole);
-            admin.addRole(verifierRole);
             userRepository.save(admin);
             log.info("Seeded mock user 'admin' (see README for the demo password)");
+        } else {
+            removeVerifierRoleFromAdmin();
         }
 
         if (!userRepository.existsByUsername("verifier")) {
@@ -85,6 +88,20 @@ public class DataSeeder implements ApplicationRunner {
             userRepository.save(verifier);
             log.info("Seeded mock user 'verifier' (see README for the demo password)");
         }
+    }
+
+    /**
+     * Older databases seeded the administrator with both roles. Running a
+     * verification is a verifier action, so remove the stale extra role.
+     */
+    private void removeVerifierRoleFromAdmin() {
+        userRepository.findByUsername("admin").ifPresent(admin -> {
+            boolean removed = admin.getRoles().removeIf(role -> "ROLE_VERIFIER".equals(role.getName()));
+            if (removed) {
+                userRepository.save(admin);
+                log.info("Removed the verifier role from 'admin': administrators no longer verify");
+            }
+        });
     }
 
     private void seedInstitutionsAndRecords() {
