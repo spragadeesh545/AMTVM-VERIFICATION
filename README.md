@@ -311,8 +311,10 @@ Measured on the sample set:
 
 ### Public site, accounts and approval (Phase 10)
 
-The public landing page at `/` explains the seven evidence sources, the four decisions
-and the limits of the system. It carries the main navigation and a compact sign-in card.
+The public landing page at `/` explains the seven evidence sources, the four decisions,
+the account model, the technology stack and the limits of the system. Sign-in and signup
+are available from the top navigation and lead to their own pages; the main content is
+reserved for explaining the project.
 
 | Page | Purpose |
 |---|---|

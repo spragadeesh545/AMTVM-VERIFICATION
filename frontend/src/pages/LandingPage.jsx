@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import AppFooter from "../components/AppFooter";
 
@@ -20,14 +19,33 @@ const DECISIONS = [
   { name: "Manual review", tone: "manual", text: "A person should look at the result before acting." },
 ];
 
-export default function LandingPage() {
-  const { user, loading, signIn } = useAuth();
-  const navigate = useNavigate();
+const PIPELINE = [
+  { step: "01", title: "Upload", text: "PDF or scanned image" },
+  { step: "02", title: "Extract", text: "Text, QR code and signature" },
+  { step: "03", title: "Evaluate", text: "Seven evidence checks" },
+  { step: "04", title: "Decide", text: "Score, reason and audit trail" },
+];
 
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+const STATS = [
+  { value: "7", label: "Independent evidence sources" },
+  { value: "4", label: "Clear decision outcomes" },
+  { value: "SHA-256", label: "File integrity fingerprint" },
+  { value: "100%", label: "Evidence kept with every result" },
+];
+
+const TECHNOLOGY = [
+  { name: "React", text: "Verification workspace in the browser." },
+  { name: "Spring Boot · Java 21", text: "REST API, security and verification services." },
+  { name: "MySQL", text: "Accounts, records, verifications and audit history." },
+  { name: "PDFBox", text: "Reads the certificate text layer." },
+  { name: "Tesseract", text: "OCR for scanned certificates." },
+  { name: "ZXing", text: "Decodes QR codes from rendered pages." },
+  { name: "Java Crypto", text: "Checks the issuer's digital signature." },
+  { name: "SHA-256", text: "Detects changed or duplicated files." },
+];
+
+export default function LandingPage() {
+  const { user, loading } = useAuth();
 
   if (loading) {
     return (
@@ -40,20 +58,6 @@ export default function LandingPage() {
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
-  }
-
-  async function handleSignIn(event) {
-    event.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      await signIn(identifier.trim(), password);
-      navigate("/dashboard", { replace: true });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
   }
 
   return (
@@ -71,6 +75,8 @@ export default function LandingPage() {
           <a href="#how">How it works</a>
           <a href="#evidence">Evidence</a>
           <a href="#decisions">Decisions</a>
+          <a href="#accounts">Accounts</a>
+          <a href="#technology">Technology</a>
           <a href="#security">Security</a>
         </nav>
 
@@ -104,59 +110,38 @@ export default function LandingPage() {
             </div>
             <p className="landing-note">
               Demonstration environment. Institution records are simulated and clearly
-              labelled as mock data.
+              labelled as mock data. Sign in from the top navigation at any time.
             </p>
           </div>
 
-          <aside className="landing-signin" aria-label="Sign in">
-            <h3>Sign in</h3>
-            <p className="muted small">Authorised verification officers and administrators.</p>
-
-            <form onSubmit={handleSignIn} className="auth-form" noValidate>
-              <label className="form-field">
-                <span>Username or email</span>
-                <input
-                  type="text"
-                  value={identifier}
-                  onChange={(event) => setIdentifier(event.target.value)}
-                  autoComplete="username"
-                  required
-                />
-              </label>
-
-              <label className="form-field">
-                <span>Password</span>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
-
-              {error && (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
-              )}
-
-              <button className="btn btn-block" type="submit" disabled={submitting}>
-                {submitting ? "Signing in…" : "Sign in"}
-              </button>
-            </form>
-
-            <div className="auth-links">
-              <Link to="/forgot-password">Forgot password?</Link>
-              <Link to="/signup">Create account</Link>
-            </div>
-
-            <div className="auth-hint">
-              <p className="muted small">Demo access</p>
-              <p className="mono small">verifier / Verifier@123</p>
-              <p className="mono small">admin / Admin@123</p>
+          <aside className="landing-visual" aria-label="Verification pipeline">
+            <p className="visual-title">How a document is verified</p>
+            <ol className="pipeline">
+              {PIPELINE.map((item) => (
+                <li key={item.step}>
+                  <span className="pipeline-step">{item.step}</span>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <p>{item.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="visual-footer">
+              <span>7 evidence sources</span>
+              <span>4 decisions</span>
+              <span>Full audit trail</span>
             </div>
           </aside>
+        </section>
+
+        <section className="landing-stats" aria-label="Platform at a glance">
+          {STATS.map((item) => (
+            <div className="stat" key={item.label}>
+              <span className="stat-value">{item.value}</span>
+              <span className="stat-label">{item.label}</span>
+            </div>
+          ))}
         </section>
 
         <section className="landing-section" id="how">
@@ -206,10 +191,59 @@ export default function LandingPage() {
 
         <section className="landing-section" id="decisions">
           <h2>Four clear decisions</h2>
+          <p className="section-lead">
+            The outcome always states how strong the available evidence was.
+          </p>
           <div className="decision-grid">
             {DECISIONS.map((item) => (
               <article className="decision-card" key={item.name}>
                 <span className={`badge badge-${item.tone}`}>{item.name}</span>
+                <p>{item.text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="landing-section" id="accounts">
+          <h2>Account access</h2>
+          <p className="section-lead">
+            The platform is used by verification officers and administrators. Sign in,
+            create an account or reset a password from the navigation at the top.
+          </p>
+          <div className="accounts-grid">
+            <article className="feature-card">
+              <h3>Verification officer</h3>
+              <p>
+                Uploads certificates, reviews evidence, records a manual review note and
+                exports verification history.
+              </p>
+            </article>
+            <article className="feature-card">
+              <h3>Administrator</h3>
+              <p>
+                Reviews new account requests, sees every verification, and keeps the
+                audit trail. Administrator accounts are provisioned separately.
+              </p>
+            </article>
+            <article className="feature-card">
+              <h3>Approval before access</h3>
+              <p>
+                A public signup creates a verifier account in a pending state. It becomes
+                usable only after an administrator approves it.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section className="landing-section" id="technology">
+          <h2>Built with a fixed, auditable stack</h2>
+          <p className="section-lead">
+            Every layer is chosen for a specific verification task, not for appearance.
+          </p>
+          <div className="technology-grid">
+            {TECHNOLOGY.map((item) => (
+              <article className="tech-card" key={item.name}>
+                <strong>{item.name}</strong>
                 <p>{item.text}</p>
               </article>
             ))}
