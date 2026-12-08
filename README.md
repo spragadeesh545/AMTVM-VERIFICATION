@@ -506,6 +506,21 @@ Regenerate them at any time from the `backend` directory:
 mvn -q compile exec:java -Dexec.mainClass=com.amtvm.tools.SampleCertificateGenerator
 ```
 
+**Generate a certificate for a record you added yourself.** After adding a trusted record in
+**Administration → Trusted records**, run the generator from `backend` with the same values.
+It writes a synthetic PDF and a byte-identical copy:
+
+```powershell
+mvn -q compile exec:java -Dexec.mainClass=com.amtvm.tools.RecordCertificateGenerator ^
+  -Dexec.args="--institution DIT --name kumar --register 21CS003 --course B.E --department CSE --cgpa 8.90 --year 2025 --cert DIT-25-206"
+```
+
+The files are written to `sample-data/my-certificate/` (git-ignored). Upload the
+`..._original` file as the verifier first, then upload the `..._duplicate` copy. The first
+run checks the trusted record; the second run reports `DUPLICATE_FOUND` for the SHA-256
+fingerprint and lowers the score. Only `DIT` has a mock signing key, so certificates for
+`SCE` or `MIS` use an unsigned QR code and the signature evidence is unavailable.
+
 Extraction notes:
 
 - **PDF with a text layer** → PDFBox (`textSource = PDF_TEXT`)
