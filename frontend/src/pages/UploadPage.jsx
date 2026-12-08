@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/client";
-import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
 import { decisionClass, decisionLabel } from "../lib/decisions";
 
@@ -315,8 +314,6 @@ export default function UploadPage() {
           </>
         )}
       </main>
-
-      <AppFooter />
     </div>
   );
 }

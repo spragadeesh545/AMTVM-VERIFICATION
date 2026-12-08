@@ -9,7 +9,6 @@ import {
   updateTrustRecord,
 } from "../api/client";
 import AdminTabs from "../components/AdminTabs";
-import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
 
 const EMPTY = {
@@ -479,8 +478,6 @@ export default function AdminRecordsPage() {
           </div>
         </section>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

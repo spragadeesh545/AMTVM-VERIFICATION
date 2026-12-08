@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getSharedCertificates, runVerification } from "../api/client";
-import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
 import { decisionLabel } from "../lib/decisions";
 
@@ -169,8 +168,6 @@ export default function SharedCertificatesPage() {
           )}
         </section>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

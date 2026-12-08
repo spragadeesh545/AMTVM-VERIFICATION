@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { approveUser, getAdminUsers, rejectUser } from "../api/client";
 import AdminTabs from "../components/AdminTabs";
-import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
 
 const FILTERS = [
@@ -187,8 +186,6 @@ export default function AdminUsersPage() {
           )}
         </section>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

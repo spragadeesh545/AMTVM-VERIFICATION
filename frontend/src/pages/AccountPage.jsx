@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { changePassword } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
 
 export default function AccountPage() {
@@ -120,8 +119,6 @@ export default function AccountPage() {
           </article>
         </section>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

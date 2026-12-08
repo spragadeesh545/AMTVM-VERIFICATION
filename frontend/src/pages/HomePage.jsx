@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { getAdminUsers, getHealth } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
 import { decisionLabel } from "../lib/decisions";
 
@@ -251,8 +250,6 @@ export default function HomePage() {
           </>
         )}
       </main>
-
-      <AppFooter />
     </div>
   );
 }

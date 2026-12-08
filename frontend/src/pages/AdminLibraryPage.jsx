@@ -7,7 +7,6 @@ import {
   uploadLibraryCertificate,
 } from "../api/client";
 import AdminTabs from "../components/AdminTabs";
-import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
 import { decisionLabel } from "../lib/decisions";
 
@@ -224,6 +223,11 @@ export default function AdminLibraryPage() {
             </button>
           </div>
 
+          <p className="muted small">
+            <strong>Remove access</strong> stops sharing but keeps the file and past results.{" "}
+            <strong>Delete</strong> permanently removes a document that has not been verified.
+          </p>
+
           {loading && <p className="muted">Loading library…</p>}
 
           {!loading && rows.length === 0 && (
@@ -309,8 +313,6 @@ export default function AdminLibraryPage() {
           )}
         </section>
       </main>
-
-      <AppFooter />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import AppFooter from "../components/AppFooter";
 
 const EVIDENCE = [
   { name: "Academic record", text: "Compares the printed fields with the institution's trusted record." },
@@ -266,8 +265,6 @@ export default function LandingPage() {
           </ul>
         </section>
       </main>
-
-      <AppFooter />
     </div>
   );
 }
