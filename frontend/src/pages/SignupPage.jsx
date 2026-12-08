@@ -82,6 +82,7 @@ export default function SignupPage() {
               value={form.fullName}
               onChange={update("fullName")}
               autoComplete="name"
+              minLength={2}
               maxLength={120}
               required
             />
@@ -107,6 +108,8 @@ export default function SignupPage() {
             value={form.username}
             onChange={update("username")}
             autoComplete="username"
+            pattern="[A-Za-z0-9._-]{3,60}"
+            title="3 to 60 letters, numbers, dot, dash or underscore."
             maxLength={60}
             required
           />
@@ -140,9 +143,11 @@ export default function SignupPage() {
           </label>
         </div>
 
-        <p className="muted small">
-          At least 8 characters, including one letter and one number.
-        </p>
+        <ul className="form-hints">
+          <li>Full name: 2 to 120 characters.</li>
+          <li>Username: 3 to 60 letters, numbers, dot, dash or underscore.</li>
+          <li>Password: at least 8 characters with one letter and one number.</li>
+        </ul>
 
         {error && (
           <p className="form-error" role="alert">

@@ -54,9 +54,17 @@ api.interceptors.response.use(
       return Promise.reject(new Error(hint));
     }
 
+    const data = error.response.data;
+    // Validation responses carry per-field messages. Prefer the first one so
+    // the user sees "Username must be..." instead of a generic "Validation failed."
+    const fieldMessage =
+      data?.fieldErrors && typeof data.fieldErrors === "object"
+        ? Object.values(data.fieldErrors).find(Boolean)
+        : null;
     const message =
-      error.response.data?.message ??
-      error.response.data?.error ??
+      fieldMessage ??
+      data?.message ??
+      data?.error ??
       `Request failed (HTTP ${error.response.status}).`;
     return Promise.reject(new Error(message));
   },

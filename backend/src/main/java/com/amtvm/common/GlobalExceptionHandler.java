@@ -67,10 +67,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
-        Map<String, Object> response = body(HttpStatus.BAD_REQUEST, "Validation failed.");
         Map<String, String> fieldErrors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(error -> fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+
+        // The first field message is the most useful single sentence for the UI.
+        String message = fieldErrors.values().stream()
+                .findFirst()
+                .orElse("Please check the form and try again.");
+
+        Map<String, Object> response = body(HttpStatus.BAD_REQUEST, message);
         response.put("fieldErrors", fieldErrors);
         return ResponseEntity.badRequest().body(response);
     }
