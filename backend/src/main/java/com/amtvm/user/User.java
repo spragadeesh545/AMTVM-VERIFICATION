@@ -9,6 +9,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,6 +18,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
@@ -46,6 +49,21 @@ public class User {
 
     @Column(nullable = false)
     private boolean enabled = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_status", nullable = false, length = 20)
+    private AccountStatus accountStatus = AccountStatus.ACTIVE;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewed_by")
+    private User reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
+    /** Incremented on password change/reset so older JWTs stop working. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -119,6 +137,52 @@ public class User {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public AccountStatus getAccountStatus() {
+        return accountStatus;
+    }
+
+    public void setAccountStatus(AccountStatus accountStatus) {
+        this.accountStatus = accountStatus;
+    }
+
+    public User getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public LocalDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public boolean isPending() {
+        return accountStatus == AccountStatus.PENDING;
+    }
+
+    /** Administrator approval: the account becomes usable immediately. */
+    public void approve(User reviewer, LocalDateTime when) {
+        this.accountStatus = AccountStatus.ACTIVE;
+        this.enabled = true;
+        this.reviewedBy = reviewer;
+        this.reviewedAt = when;
+    }
+
+    /** Administrator rejection: keep the record, but never allow sign-in. */
+    public void reject(User reviewer, LocalDateTime when) {
+        this.accountStatus = AccountStatus.REJECTED;
+        this.enabled = false;
+        this.reviewedBy = reviewer;
+        this.reviewedAt = when;
+        this.tokenVersion++;
+    }
+
+    /** Invalidates every JWT issued before this call. */
+    public void invalidateSessions() {
+        this.tokenVersion++;
     }
 
     public LocalDateTime getCreatedAt() {

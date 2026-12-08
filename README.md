@@ -7,7 +7,7 @@ A web-based academic certificate verification platform that assesses authenticit
 weights to reliability and availability, and produces an **explainable** trust score and
 decision.
 
-> **Status:** Phase 7 — labelled test set, comparison baselines and evaluation metrics.
+> **Status:** Phase 10 — public site, account approval, password reset and account settings.
 
 ---
 
@@ -73,8 +73,9 @@ AMTVM-VERIFICATION/
 │   └── src/main/java/com/amtvm/
 │       ├── config/          CORS, beans
 │       ├── common/          health, shared utilities
-│       ├── auth/            (Phase 2) login, JWT
-│       ├── user/            (Phase 2) users & roles
+│       ├── auth/            (Phase 2, 10) login, JWT, signup & password reset
+│       ├── user/            (Phase 2, 10) users, roles & account status
+│       ├── admin/           (Phase 10) administrator account approval
 │       ├── institution/     (Phase 2) institutions
 │       ├── academicrecord/  (Phase 2) trusted mock records
 │       ├── certificate/     (Phase 3) upload & safe storage
@@ -86,9 +87,9 @@ AMTVM-VERIFICATION/
 ├── frontend/                React single-page application
 │   └── src/
 │       ├── api/             Axios client
-│       ├── auth/            (Phase 2) context & route guards
-│       ├── components/      shared UI
-│       └── pages/           Login, Dashboard, Upload, Processing, Result, History, Admin
+│       ├── auth/            (Phase 2, 10) context, route guards & admin guard
+│       ├── components/      shared UI (header, footer, auth shell)
+│       └── pages/           Landing, Login, Signup, Reset, Dashboard, Upload, Result, History, Account, Admin
 ├── docs/                    architecture, AMTVM model, evaluation results
 └── sample-data/             synthetic certificates, evaluation set & mock records
 ```
@@ -184,7 +185,8 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 — the dashboard shows live backend and database status.
+Open http://localhost:5173 — the public landing page explains the platform and offers
+sign-in. After signing in you reach the dashboard at `/dashboard`.
 
 > **"Network error" on the login page means the backend is not running.**
 > Start it first; the frontend alone cannot serve API requests.
@@ -195,8 +197,15 @@ Health check: http://localhost:8080/api/health
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| `POST` | `/api/auth/login` | public | Exchange credentials for a JWT |
+| `POST` | `/api/auth/login` | public | Exchange a username **or email** and password for a JWT |
+| `POST` | `/api/auth/signup` | public | Register a verifier account (starts as `PENDING`) |
+| `POST` | `/api/auth/forgot-password` | public | Request a one-time reset link by email |
+| `POST` | `/api/auth/reset-password` | public | Set a new password with a valid reset token |
 | `GET` | `/api/auth/me` | token | Current user profile |
+| `POST` | `/api/auth/change-password` | token | Change the signed-in user's password |
+| `GET` | `/api/admin/users` | admin | List accounts for approval (optional `?status=`) |
+| `POST` | `/api/admin/users/{id}/approve` | admin | Approve a pending account |
+| `POST` | `/api/admin/users/{id}/reject` | admin | Reject an account and disable it |
 | `GET` | `/api/health` | public | Backend + database status |
 | `POST` | `/api/certificates` | token | Upload a certificate (multipart `file`) |
 | `POST` | `/api/verifications` | token | Run all evidence checks for an uploaded certificate |
@@ -299,6 +308,39 @@ Measured on the sample set:
 | `unknown_register_arun.pdf` | 0.95 | 0.70 | `INCONCLUSIVE` |
 | `scanned_arun_kumar.png` | 0.99 | 1.00 | `VERIFIED` |
 | `duplicate_original.pdf` | 0.84 | 1.00 | `REQUIRES MANUAL REVIEW` |
+
+### Public site, accounts and approval (Phase 10)
+
+The public landing page at `/` explains the seven evidence sources, the four decisions
+and the limits of the system. It carries the main navigation and a compact sign-in card.
+
+| Page | Purpose |
+|---|---|
+| `/` | Public explanation of the platform with sign-in |
+| `/signup` | Register a **verifier** account; administrator accounts are provisioned separately |
+| `/forgot-password` | Request a one-time reset link |
+| `/reset-password?token=…` | Set a new password from the link |
+| `/account` | Signed-in profile and change-password form |
+| `/admin/users` | Administrator approval of self-registered accounts |
+
+**Account lifecycle.** A new signup is stored as `PENDING` and cannot sign in. An
+administrator approves it from **Administration → Users**; approval sets it `ACTIVE`.
+Rejection keeps the record for audit but disables sign-in. An administrator cannot
+change their own status.
+
+**Login** accepts either the username or the registered email address.
+
+**Password reset.** The request always returns the same neutral message, so it cannot be
+used to discover which emails are registered. The token is 32 random bytes, stored only
+as a SHA-256 hash, valid for 30 minutes and usable once. A successful reset invalidates
+every previously issued JWT.
+
+If SMTP is not configured, the reset link is written to the backend log and the
+interface shows a clearly labelled **demo reset link** instead of claiming an email was
+sent. To send real email, add `spring.mail.*` settings to `application-local.yml` (an
+example is included) and set `app.auth.reset.expose-link` to `false`.
+
+---
 
 ### Result page, report and history (Phase 6)
 
@@ -437,6 +479,7 @@ Extraction notes:
 | 7 | Test dataset, comparison, evaluation metrics | ✅ |
 | 8 | Formal model, conformance tests, scan robustness | ✅ |
 | 9 | Manual review notes, CSV export, decision dashboard | ✅ |
+| 10 | Public site, signup approval, password reset, account page | ✅ |
 
 ---
 

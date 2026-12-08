@@ -60,6 +60,17 @@ app:
     secret: ${JWT_SECRET:}
     # 8 hours: long enough for a demo session, short enough to expire.
     expiration-minutes: 480
+  auth:
+    reset:
+      # Where the reset email link points. The frontend route reads ?token=...
+      base-url: ${APP_RESET_BASE_URL:http://localhost:5173/reset-password}
+      # Demo fallback: show the link in the API response when SMTP is not set up.
+      # Keep this false for any real deployment.
+      expose-link: ${APP_RESET_EXPOSE_LINK:false}
+      expiry-minutes: 30
+  mail:
+    # Default sender. Configure spring.mail.* in application-local.yml to send real email.
+    from: ${MAIL_FROM:no-reply@amtvm.local}
   storage:
     # Relative paths are resolved against the backend working directory.
     # This folder is git-ignored because it contains uploaded student documents.

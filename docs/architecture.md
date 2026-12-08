@@ -57,8 +57,8 @@ Academic Record Comparison      Document Integrity Checks
 
 | # | Module | Package | Responsibility |
 |---|---|---|---|
-| 1 | Authentication | `auth` | Login, token issuing, session identity |
-| 2 | User & Role Management | `user` | Accounts, roles, RBAC |
+| 1 | Authentication | `auth` | Login, token issuing, session identity, signup, password reset |
+| 2 | User & Role Management | `user` | Accounts, roles, RBAC, account status |
 | 3 | Certificate Upload | `certificate` | File validation, safe storage, metadata |
 | 4 | Document Extraction | `extraction` | PDFBox text, Tesseract OCR |
 | 5 | QR & Signature Verification | `extraction`, `evidence` | ZXing decode, JCA signature check |
@@ -70,6 +70,7 @@ Academic Record Comparison      Document Integrity Checks
 | 11 | Verification History | `verification` | Request history and retrieval |
 | 12 | Institution & Record Management | `institution`, `academicrecord` | Mock institutions and records |
 | 13 | Evaluation Harness | `evaluation`, `tools` | Labelled dataset, baseline comparison, metrics |
+| 14 | Administration | `admin` | Administrator approval of self-registered accounts |
 
 ## 3. Design rules
 
@@ -358,16 +359,29 @@ sanity check on the rules, not a claim of real-world accuracy.
 - **Trusted record only** accepts a forged payload when the printed fields match, because
   it never checks the signature or the QR.
 
-## 8. Database tables (Phase 2)
+## 8. Database tables (Phase 2, extended in Phase 10)
 
 `users`, `roles`, `institutions`, `academic_records`, `certificates`,
 `verification_requests`, `evidence_results`, `trust_vectors`, `verification_reports`,
-`audit_logs`.
+`audit_logs`, `password_reset_tokens`.
+
+`users` additionally stores the account lifecycle: `account_status`
+(`PENDING`/`ACTIVE`/`REJECTED`), `reviewed_by`, `reviewed_at` and `token_version`.
+`password_reset_tokens` stores only the SHA-256 hash of the one-time token, together
+with its expiry and use time.
 
 ## 9. Security posture
 
 - Passwords hashed with BCrypt; never stored or logged in plain text.
+- One password policy for signup, reset and change-password (8–72 characters, at least
+  one letter and one number).
 - Role-based access control: `ROLE_ADMIN`, `ROLE_VERIFIER`.
+- Public signup can only create `ROLE_VERIFIER`; administrators are provisioned separately.
+- New accounts stay `PENDING` until an administrator approves them.
+- Password-reset tokens are random, single-use, expire after 30 minutes and are stored
+  only as hashes. Unknown emails receive the same neutral response as known ones.
+- `token_version` is embedded in every JWT. A password change, a password reset or an
+  account rejection invalidates all earlier tokens, so old sessions cannot continue.
 - Uploaded certificates stored outside the web root with generated filenames.
 - All verification actions written to `audit_logs`.
 - Student PII treated as sensitive; no PII in application logs.

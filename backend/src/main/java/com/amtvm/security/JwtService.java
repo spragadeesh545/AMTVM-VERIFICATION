@@ -42,11 +42,12 @@ public class JwtService {
         this.expirationMillis = expirationMinutes * 60_000L;
     }
 
-    public String generateToken(String username, Collection<String> roles) {
+    public String generateToken(String username, Collection<String> roles, int tokenVersion) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(username)
                 .claim("roles", roles)
+                .claim("tv", tokenVersion)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expirationMillis)))
                 .signWith(signingKey)
@@ -55,6 +56,16 @@ public class JwtService {
 
     public String extractUsername(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    /**
+     * The password/session generation the token was issued for. Tokens created
+     * before this claim existed are treated as version 0, which matches the
+     * database default and keeps existing sessions valid.
+     */
+    public int extractTokenVersion(String token) {
+        Integer version = parseClaims(token).get("tv", Integer.class);
+        return version == null ? 0 : version;
     }
 
     public boolean isValid(String token, UserDetails userDetails) {

@@ -47,6 +47,14 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
+        <!-- Optional SMTP delivery for password-reset links.
+             When no SMTP host is configured, the demo fallback logs the link
+             and the UI shows it instead of pretending an email was sent. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- JWT (issued by this API, verified by this API) -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>

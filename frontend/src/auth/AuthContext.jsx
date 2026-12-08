@@ -39,8 +39,8 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const signIn = useCallback(async (username, password) => {
-    const data = await loginRequest(username, password);
+  const signIn = useCallback(async (identifier, password) => {
+    const data = await loginRequest(identifier, password);
     tokenStore.set(data.token);
     setUser(data.user);
     return data.user;

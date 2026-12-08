@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Health endpoint used to prove the full stack is wired correctly:
  * React -> Spring Boot -> MySQL.
  *
- * <p>Phase 1 scope only. This is replaced/augmented by Actuator in later phases.</p>
+ * <p>Reports whether the API is running and whether MySQL is reachable.</p>
  */
 @RestController
 @RequestMapping("/api")
@@ -34,7 +34,6 @@ public class HealthController {
     public ResponseEntity<Map<String, Object>> health() {
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("application", "AMTVM");
-        response.put("phase", 6);
         response.put("timestamp", Instant.now().toString());
 
         Map<String, Object> database = new LinkedHashMap<>();

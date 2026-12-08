@@ -63,8 +63,24 @@ api.interceptors.response.use(
 );
 
 export const getHealth = () => api.get("/api/health").then((res) => res.data);
-export const login = (username, password) =>
-  api.post("/api/auth/login", { username, password }).then((res) => res.data);
+export const login = (identifier, password) =>
+  api.post("/api/auth/login", { identifier, password }).then((res) => res.data);
 export const getMe = () => api.get("/api/auth/me").then((res) => res.data);
+export const signup = (payload) =>
+  api.post("/api/auth/signup", payload).then((res) => res.data);
+export const forgotPassword = (email) =>
+  api.post("/api/auth/forgot-password", { email }).then((res) => res.data);
+export const resetPassword = (payload) =>
+  api.post("/api/auth/reset-password", payload).then((res) => res.data);
+export const changePassword = (payload) =>
+  api.post("/api/auth/change-password", payload).then((res) => res.data);
+export const getAdminUsers = (status) =>
+  api
+    .get("/api/admin/users", { params: status ? { status } : undefined })
+    .then((res) => res.data);
+export const approveUser = (id) =>
+  api.post(`/api/admin/users/${id}/approve`).then((res) => res.data);
+export const rejectUser = (id) =>
+  api.post(`/api/admin/users/${id}/reject`).then((res) => res.data);
 
 export default api;

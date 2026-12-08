@@ -28,13 +28,19 @@ CREATE TABLE IF NOT EXISTS users (
     username      VARCHAR(60)  NOT NULL,
     email         VARCHAR(120) NOT NULL,
     full_name     VARCHAR(120) NOT NULL,
-    password_hash VARCHAR(100) NOT NULL,
-    enabled       TINYINT(1)   NOT NULL DEFAULT 1,
-    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    password_hash  VARCHAR(100) NOT NULL,
+    enabled        TINYINT(1)   NOT NULL DEFAULT 1,
+    account_status VARCHAR(20)  NOT NULL DEFAULT 'ACTIVE',
+    reviewed_by    BIGINT,
+    reviewed_at    DATETIME,
+    token_version  INT          NOT NULL DEFAULT 0,
+    created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_username (username),
-    UNIQUE KEY uk_users_email (email)
+    UNIQUE KEY uk_users_email (email),
+    KEY idx_users_account_status (account_status),
+    CONSTRAINT fk_users_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci;
@@ -232,6 +238,28 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     KEY idx_audit_user (user_id),
     KEY idx_audit_created_at (created_at),
     CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- 12. Password reset tokens
+--
+-- Only the SHA-256 hash of the token is stored. The raw token appears once in
+-- the reset link. A token is single-use and expires after 30 minutes.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    user_id    BIGINT      NOT NULL,
+    token_hash CHAR(64)    NOT NULL,
+    expires_at DATETIME    NOT NULL,
+    used_at    DATETIME,
+    created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_reset_token_hash (token_hash),
+    KEY idx_reset_user (user_id),
+    KEY idx_reset_expires (expires_at),
+    CONSTRAINT fk_reset_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci;

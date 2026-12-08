@@ -1,43 +1,64 @@
 import { useCallback, useEffect, useState } from "react";
-import { getHealth } from "../api/client";
+import { Link } from "react-router-dom";
+import api, { getAdminUsers, getHealth } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
+import { decisionLabel } from "../lib/decisions";
 
-const PHASES = [
-  { id: 1, title: "Setup & connectivity", done: true },
-  { id: 2, title: "Database, auth & roles", done: true },
-  { id: 3, title: "Upload & extraction", done: true },
-  { id: 4, title: "Evidence modules", done: true },
-  { id: 5, title: "AMTVM engine", done: true },
-  { id: 6, title: "Dashboard & report", done: true },
-  { id: 7, title: "Testing & evaluation", done: true },
-  { id: 8, title: "Reliability hardening", done: true },
-  { id: 9, title: "Review, export & dashboard", done: true },
+const SUMMARY_CARDS = [
+  { key: "total", label: "Total runs" },
+  { key: "verified", label: "Verified" },
+  { key: "suspicious", label: "Suspicious" },
+  { key: "inconclusive", label: "Inconclusive" },
+  { key: "manualReview", label: "Manual review" },
+  { key: "reviewed", label: "Reviewed" },
 ];
 
+function formatDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
 export default function HomePage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   const [health, setHealth] = useState(null);
-  const [error, setError] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [recent, setRecent] = useState([]);
+  const [pendingAccounts, setPendingAccounts] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const check = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setHealth(await getHealth());
+      const [healthData, summaryResponse, historyResponse] = await Promise.all([
+        getHealth(),
+        api.get("/api/verifications/summary"),
+        api.get("/api/verifications"),
+      ]);
+      setHealth(healthData);
+      setSummary(summaryResponse.data);
+      setRecent(historyResponse.data.slice(0, 5));
+
+      if (isAdmin) {
+        const pending = await getAdminUsers("PENDING");
+        setPendingAccounts(pending.length);
+      }
     } catch (err) {
       setHealth(null);
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
-    check();
-  }, [check]);
+    load();
+  }, [load]);
 
   const backendUp = health?.status === "UP";
   const dbUp = health?.database?.status === "UP";
@@ -50,113 +71,150 @@ export default function HomePage() {
         <section className="hero">
           <h2>Welcome back, {user?.fullName?.split(" ")[0] ?? "Verifier"}</h2>
           <p>
-            Certificates are assessed using multiple independent evidence sources — issuer
-            records, QR data, digital signatures, file fingerprints and document consistency.
-            Conflicts between evidence are detected and explained, and missing evidence
-            reduces confidence instead of being treated as fraud.
+            Upload a certificate to run the seven evidence checks, or open your history to
+            review earlier results. Every decision keeps its reason and the evidence behind it.
           </p>
         </section>
 
-        <section className="grid">
-          <article className="card">
-            <h3>Backend API</h3>
-            {loading && <p className="muted">Contacting Spring Boot…</p>}
-            {!loading && backendUp && (
-              <>
-                <p className="ok-text">Connected</p>
-                <dl className="kv">
-                  <dt>Application</dt>
-                  <dd>{health.application}</dd>
-                  <dt>Phase</dt>
-                  <dd>{health.phase}</dd>
-                  <dt>Timestamp</dt>
-                  <dd className="mono">{health.timestamp}</dd>
-                </dl>
-              </>
-            )}
-            {!loading && !backendUp && (
-              <>
-                <p className="bad-text">Unreachable</p>
-                <p className="muted small">{error ?? "Start the backend with: mvn spring-boot:run"}</p>
-              </>
-            )}
-          </article>
+        {isAdmin && pendingAccounts > 0 && (
+          <p className="info-text">
+            {pendingAccounts} account{pendingAccounts === 1 ? "" : "s"} waiting for approval.{" "}
+            <Link to="/admin/users">Review accounts</Link>
+          </p>
+        )}
 
-          <article className="card">
-            <h3>Database</h3>
-            {dbUp ? (
-              <>
-                <p className="ok-text">Connected</p>
-                <dl className="kv">
-                  <dt>Schema</dt>
-                  <dd>{health.database.schema}</dd>
-                  <dt>MySQL</dt>
-                  <dd>{health.database.serverVersion}</dd>
-                </dl>
-              </>
-            ) : (
-              <>
-                <p className={loading ? "muted" : "bad-text"}>
-                  {loading ? "Waiting for backend…" : "Not reachable"}
-                </p>
+        {error && (
+          <section className="card">
+            <h3>Could not load the dashboard</h3>
+            <p className="bad-text small">{error}</p>
+            <button className="btn" type="button" onClick={load} disabled={loading}>
+              {loading ? "Retrying…" : "Try again"}
+            </button>
+          </section>
+        )}
+
+        {!error && (
+          <>
+            <section className="summary-grid">
+              {SUMMARY_CARDS.map((card) => (
+                <article className="summary-card" key={card.key}>
+                  <span className="summary-value">{summary?.[card.key] ?? 0}</span>
+                  <span className="summary-label">{card.label}</span>
+                </article>
+              ))}
+            </section>
+
+            <section className="grid">
+              <article className="card">
+                <h3>Quick actions</h3>
+                <p className="muted small">Start a new verification or review earlier runs.</p>
+                <div className="quick-actions">
+                  <Link className="btn" to="/upload">
+                    Upload certificate
+                  </Link>
+                  <Link className="btn-ghost" to="/history">
+                    Open history
+                  </Link>
+                </div>
+              </article>
+
+              <article className="card">
+                <h3>System status</h3>
+                {loading && <p className="muted">Checking services…</p>}
+                {!loading && (
+                  <dl className="kv">
+                    <dt>Backend</dt>
+                    <dd className={backendUp ? "ok-text" : "bad-text"}>
+                      {backendUp ? "Connected" : "Unreachable"}
+                    </dd>
+                    <dt>Database</dt>
+                    <dd className={dbUp ? "ok-text" : "bad-text"}>
+                      {dbUp ? "Connected" : "Unreachable"}
+                    </dd>
+                    <dt>Your role</dt>
+                    <dd>{isAdmin ? "Administrator" : "Verifier"}</dd>
+                  </dl>
+                )}
+              </article>
+
+              <article className="card card-wide">
+                <div className="card-head">
+                  <div>
+                    <h3>Recent verifications</h3>
+                    <p className="muted small">Your five most recent runs.</p>
+                  </div>
+                  <Link to="/history">View all</Link>
+                </div>
+
+                {!loading && recent.length === 0 && (
+                  <p className="muted small">
+                    No verifications yet. Upload a certificate to begin.
+                  </p>
+                )}
+
+                {recent.length > 0 && (
+                  <div className="table-scroll">
+                    <table className="history-table">
+                      <thead>
+                        <tr>
+                          <th>When</th>
+                          <th>File</th>
+                          <th>Register</th>
+                          <th>Decision</th>
+                          <th>Score</th>
+                          <th />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recent.map((row) => (
+                          <tr key={row.requestId}>
+                            <td className="muted small">{formatDate(row.createdAt)}</td>
+                            <td className="mono">{row.originalFilename}</td>
+                            <td className="mono">{row.registerNumber ?? "—"}</td>
+                            <td>
+                              <span
+                                className={`badge badge-${String(row.decision).toLowerCase()}`}
+                              >
+                                {decisionLabel(row.decision)}
+                              </span>
+                            </td>
+                            <td className="trust-cell">
+                              {typeof row.trustScore === "number"
+                                ? row.trustScore.toFixed(2)
+                                : "—"}
+                            </td>
+                            <td>
+                              <Link to={`/verifications/${row.requestId}`}>Open</Link>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </article>
+
+              <article className="card">
+                <h3>Evidence sources</h3>
+                <ul className="chips">
+                  <li>Academic record</li>
+                  <li>OCR text</li>
+                  <li>QR code</li>
+                  <li>Signature</li>
+                  <li>SHA-256</li>
+                  <li>Duplicates</li>
+                  <li>Consistency</li>
+                </ul>
                 <p className="muted small">
-                  {health?.database?.error ?? "Database status is reported by /api/health."}
+                  Collected independently, then combined into one explainable decision.
                 </p>
-              </>
-            )}
-          </article>
-
-          <article className="card">
-            <h3>Your access</h3>
-            <dl className="kv">
-              <dt>Username</dt>
-              <dd className="mono">{user?.username}</dd>
-              <dt>Email</dt>
-              <dd>{user?.email}</dd>
-              <dt>Roles</dt>
-              <dd>{user?.roles?.map((role) => role.replace("ROLE_", "")).join(", ")}</dd>
-            </dl>
-            <p className="muted small">JWT session active</p>
-          </article>
-
-          <article className="card">
-            <h3>Evidence sources</h3>
-            <ul className="chips">
-              <li>Academic record</li>
-              <li>OCR text</li>
-              <li>QR code</li>
-              <li>Signature</li>
-              <li>SHA-256</li>
-              <li>Duplicates</li>
-              <li>Consistency</li>
-            </ul>
-            <p className="muted small">Collected in Phase 4, combined by the Phase 5 trust engine.</p>
-          </article>
-        </section>
-
-        <section className="card roadmap">
-          <h3>Development roadmap</h3>
-          <ol className="phases">
-            {PHASES.map((phase) => (
-              <li key={phase.id} className={phase.done ? "phase-done" : ""}>
-                <span className="phase-num">{phase.done ? "✓" : phase.id}</span>
-                <span>{phase.title}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <div className="actions">
-          <button className="btn" onClick={check} disabled={loading}>
-            {loading ? "Checking…" : "Re-check connection"}
-          </button>
-        </div>
+              </article>
+            </section>
+          </>
+        )}
       </main>
 
-      <footer className="footer">
-        <span>AMTVM · Final-Year Project</span>
-        <span className="muted">Prototype uses clearly labelled mock academic data.</span>
-      </footer>
+      <AppFooter />
     </div>
   );
 }

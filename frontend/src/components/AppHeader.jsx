@@ -1,8 +1,9 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 
 /**
  * Shared application header: brand, primary navigation, current user and sign-out.
+ * Administration is only shown to administrators; the backend enforces the same rule.
  */
 export default function AppHeader() {
   const { user, signOut, isAdmin } = useAuth();
@@ -15,27 +16,26 @@ export default function AppHeader() {
 
   return (
     <header className="topbar">
-      <div className="brand">
+      <Link to="/dashboard" className="brand brand-link">
         <span className="brand-mark">A</span>
         <div>
           <h1>AMTVM</h1>
           <p>Adaptive Multi-Evidence Trust Vector Model</p>
         </div>
-      </div>
+      </Link>
 
       <nav className="nav">
-        <NavLink to="/" end>
-          Dashboard
-        </NavLink>
+        <NavLink to="/dashboard">Dashboard</NavLink>
         <NavLink to="/upload">Upload</NavLink>
         <NavLink to="/history">History</NavLink>
+        {isAdmin && <NavLink to="/admin/users">Administration</NavLink>}
       </nav>
 
       <div className="topbar-actions">
-        <div className="user-chip">
+        <Link to="/account" className="user-chip user-chip-link" title="Account settings">
           <span className="user-name">{user?.fullName}</span>
           <span className="user-role">{isAdmin ? "Administrator" : "Verifier"}</span>
-        </div>
+        </Link>
         <button className="btn-ghost" onClick={handleSignOut}>
           Sign out
         </button>
