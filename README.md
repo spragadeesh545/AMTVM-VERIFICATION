@@ -89,7 +89,7 @@ AMTVM-VERIFICATION/
 │   └── src/
 │       ├── api/             Axios client
 │       ├── auth/            (Phase 2, 10) context, route guards & admin guard
-│       ├── components/      shared UI (header, footer, auth shell)
+│       ├── components/      shared UI (header, auth shell, tabs)
 │       └── pages/           Landing, Login, Signup, Reset, Dashboard, Upload, Result, History, Account, Admin
 ├── docs/                    architecture, AMTVM model, evaluation results
 └── sample-data/             synthetic certificates, evaluation set & mock records
