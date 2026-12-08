@@ -76,7 +76,6 @@ export default function LandingPage() {
           <a href="#evidence">Evidence</a>
           <a href="#decisions">Decisions</a>
           <a href="#accounts">Accounts</a>
-          <a href="#technology">Technology</a>
           <a href="#security">Security</a>
         </nav>
 

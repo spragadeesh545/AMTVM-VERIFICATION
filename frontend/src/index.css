@@ -42,9 +42,11 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 32px;
+  min-height: 68px;
+  padding: 0 32px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -53,30 +55,30 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .brand-mark {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 20px;
+  font-size: 18px;
   color: #fff;
   background: linear-gradient(135deg, #4338ca, #7c3aed);
 }
 
 .brand h1 {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   letter-spacing: 0.02em;
 }
 
 .brand p {
-  margin: 2px 0 0;
-  font-size: 12px;
+  margin: 1px 0 0;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
@@ -376,13 +378,44 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 32px 18px;
+  padding: 0 18px 40px;
   background:
     radial-gradient(900px 400px at 50% -10%, #e0e7ff 0%, transparent 70%),
     var(--bg);
+}
+
+.auth-nav {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+}
+
+.auth-nav-back {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.auth-nav-back:hover {
+  background: #eef2ff;
+  color: var(--accent);
+}
+
+.auth-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0 12px;
 }
 
 .auth-card {
@@ -392,25 +425,6 @@ body {
   border-radius: 18px;
   padding: 30px;
   box-shadow: var(--shadow);
-}
-
-.auth-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 22px;
-}
-
-.auth-brand h1 {
-  margin: 0;
-  font-size: 17px;
-  letter-spacing: 0.02em;
-}
-
-.auth-brand p {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 .auth-card h2 {
@@ -1048,8 +1062,11 @@ html {
   scroll-behavior: smooth;
 }
 
+section[id] {
+  scroll-margin-top: 84px;
+}
+
 .brand-link,
-.auth-brand-link,
 .user-chip-link {
   color: inherit;
   text-decoration: none;
@@ -1072,32 +1089,54 @@ html {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 14px 32px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
+  min-height: 68px;
+  padding: 0 32px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .landing-links {
   display: flex;
-  gap: 20px;
+  align-items: center;
+  gap: 24px;
   font-size: 13.5px;
   font-weight: 600;
 }
 
 .landing-links a {
+  position: relative;
+  padding: 22px 0;
   color: #334155;
   text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.landing-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.15s ease;
 }
 
 .landing-links a:hover {
   color: var(--accent);
 }
 
+.landing-links a:hover::after {
+  background: var(--accent);
+}
+
 .landing-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .landing-actions .btn,
@@ -1105,6 +1144,17 @@ html {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  padding: 9px 16px;
+  font-size: 13.5px;
+}
+
+.landing-actions .btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.landing-actions .btn-ghost:hover {
+  background: #f1f5f9;
 }
 
 .landing-hero {
@@ -1454,14 +1504,6 @@ html {
   text-decoration: underline;
 }
 
-.auth-page .footer {
-  width: 100%;
-  justify-content: center;
-  background: transparent;
-  border-top: none;
-  padding: 0;
-}
-
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1623,6 +1665,17 @@ html {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+}
+
+@media (max-width: 1000px) {
+  .landing-nav {
+    gap: 16px;
+  }
+
+  .landing-links {
+    gap: 16px;
+    font-size: 12.5px;
+  }
 }
 
 @media (max-width: 960px) {

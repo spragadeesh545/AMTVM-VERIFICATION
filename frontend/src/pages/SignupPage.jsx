@@ -14,7 +14,7 @@ const EMPTY = {
 export default function SignupPage() {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(null);
+  const [created, setCreated] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   function update(field) {
@@ -27,7 +27,11 @@ export default function SignupPage() {
     setSubmitting(true);
     try {
       const result = await signup(form);
-      setSuccess(result.message);
+      setCreated({
+        message: result.message,
+        username: form.username.trim(),
+        email: form.email.trim(),
+      });
       setForm(EMPTY);
     } catch (err) {
       setError(err.message);
@@ -36,13 +40,24 @@ export default function SignupPage() {
     }
   }
 
-  if (success) {
+  if (created) {
     return (
       <AuthShell title="Account created" subtitle="One more step before you can sign in.">
         <div className="success-panel">
-          <p>{success}</p>
+          <p>{created.message}</p>
+          <dl className="kv">
+            <dt>Username</dt>
+            <dd className="mono">{created.username}</dd>
+            <dt>Email</dt>
+            <dd>{created.email}</dd>
+            <dt>Status</dt>
+            <dd>
+              <span className="badge badge-pending">Pending approval</span>
+            </dd>
+          </dl>
           <p className="muted small">
-            An administrator will review your request. You can sign in once it is approved.
+            An administrator will review the request in Administration → Users. Sign-in is
+            enabled as soon as it is approved.
           </p>
         </div>
         <div className="auth-links">
