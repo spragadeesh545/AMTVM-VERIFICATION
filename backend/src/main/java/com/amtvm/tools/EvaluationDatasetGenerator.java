@@ -46,6 +46,21 @@ public final class EvaluationDatasetGenerator {
             new EvaluationCase("G06", "genuine_sce.pdf", Expected.GENUINE,
                     "Genuine, manual-channel issuer", true,
                     "The issuer has a record but no API signature key."),
+            new EvaluationCase("G07", "robust_low_dpi.png", Expected.GENUINE,
+                    "Genuine, low-resolution scan", true,
+                    "A 100 DPI image: text and QR must still be readable, or the case must stay inconclusive rather than become suspicious."),
+            new EvaluationCase("G08", "robust_rotated_90.png", Expected.GENUINE,
+                    "Genuine, rotated scan", true,
+                    "A sideways scan that exercises QR decoding and OCR on an unrotated image."),
+            new EvaluationCase("G09", "robust_noisy.png", Expected.GENUINE,
+                    "Genuine, noisy scan", true,
+                    "Salt-and-pepper noise; the median clean-up retry must recover the text and QR."),
+            new EvaluationCase("G10", "robust_multipage.pdf", Expected.GENUINE,
+                    "Genuine, extra blank page", true,
+                    "The certificate is page 1 and page 2 is blank; a second page must not change the decision."),
+            new EvaluationCase("G11", "robust_unreadable_qr.pdf", Expected.GENUINE,
+                    "Genuine, unreadable QR payload", true,
+                    "The QR decodes but is not a valid payload; QR and signature become unavailable, not fraudulent."),
             new EvaluationCase("F01", "fraud_cgpa.pdf", Expected.FRAUDULENT,
                     "CGPA altered", true,
                     "QR copied unchanged, so only the record comparison can catch it."),
@@ -147,6 +162,25 @@ public final class EvaluationDatasetGenerator {
         write(directory.resolve("genuine_sce.pdf"), SCE, SCE_CITY, "Priya S", "22ME045",
                 "B.E. Mechanical Engineering", "Mechanical", "8.25", "2025",
                 "SCE-2025-0045", "15 June 2025", qrSce);
+
+        // Harder genuine copies. Each isolates one real-world imperfection so the
+        // evaluation shows whether the pipeline degrades to INCONCLUSIVE (honest) or
+        // wrongly calls a genuine document SUSPICIOUS.
+        ScanVariants.render(arun, directory.resolve("robust_low_dpi.png"), 100);
+
+        Path rotated = directory.resolve("robust_rotated_90.png");
+        ScanVariants.render(arun, rotated, 200);
+        ScanVariants.rotate90Clockwise(rotated, rotated);
+
+        Path noisy = directory.resolve("robust_noisy.png");
+        ScanVariants.render(arun, noisy, 200);
+        ScanVariants.addSaltAndPepperNoise(noisy, noisy, 0.02, 42L);
+
+        ScanVariants.appendBlankPage(arun, directory.resolve("robust_multipage.pdf"));
+
+        write(directory.resolve("robust_unreadable_qr.pdf"), DIT, DIT_CITY,
+                "Arun Kumar", "21CS001", "B.E. Computer Science", "Computer Science",
+                "8.80", "2025", "DIT-2025-0001", "15 June 2025", "HELLO-NOT-JSON");
 
         write(directory.resolve("fraud_cgpa.pdf"), DIT, DIT_CITY, "Arun Kumar", "21CS001",
                 "B.E. Computer Science", "Computer Science", "8.90", "2025",

@@ -209,6 +209,17 @@ The thresholds sit in the gaps between these observed clusters. `TrustEngineTest
 covers every decision path, both boundary conditions and the "QR + signature alone"
 rule.
 
+### 5.7 Formal specification and conformance (Phase 8)
+
+[`docs/amtvm-model.md`](amtvm-model.md) is the numbered specification: inputs,
+evidence thresholds, base weights, adaptation formulas, conflict table, caps,
+confidence, decision order, invariants and a rule-to-test map.
+
+`AmtvmModelConformanceTest` (15 tests) is the executable form of that document.
+`TrustEngineTest` (13 tests) covers the decision paths and boundary cases. A model
+change requires updating the document, the matching test and the published
+evaluation numbers together.
+
 ## 6. Result, report and history (implemented in Phase 6)
 
 ### 6.1 Endpoints
@@ -263,17 +274,23 @@ untouched. History is still reset before and after, so the duplicate check start
 
 ### 7.2 Dataset
 
-18 synthetic documents, 17 scored:
+23 synthetic documents, 22 scored:
 
 | Group | Cases |
 |---|---|
 | Genuine | Three DIT certificates, a no-QR case, an OCR scan, an SCE manual-channel issuer |
+| Robustness | Genuine copies degraded on purpose: 100 DPI, rotated 90°, salt-and-pepper noise, an extra blank page, an unreadable QR payload |
 | Fraudulent | CGPA, name, year, course, department and register changes; corrupted signature; swapped QR; impossible CGPA |
 | Unverifiable | Unknown register; issuer with no verification channel |
 | Behaviour only | Exact duplicate (reported, not scored) |
 
 PDF pages are rendered at **300 DPI** for QR decoding and OCR. The evaluation found that
 some QR patterns decode at 150 and 300 DPI but not at 200, so 300 is the safe default.
+
+When a QR or OCR read fails, extraction retries **once** on a median-cleaned copy of the
+page (3×3 per-channel median filter). This removes salt-and-pepper noise from scans and
+photos without touching clean documents, because the retry only runs after a failure.
+It can be disabled with `app.extraction.denoise-retry=false`.
 
 ### 7.3 Baselines
 
@@ -301,9 +318,9 @@ Unverifiable cases are excluded from the binary table but included in the three-
 | Method | Precision | Recall | F1 | Accuracy | False accepts | False rejects |
 |---|---:|---:|---:|---:|---:|---:|
 | **AMTVM** | 100.0% | 100.0% | 100.0% | 100.0% | 0 | 0 |
-| QR and signature only | 60.0% | 33.3% | 42.9% | 46.7% | 6 | 2 |
-| Plain weighted average | 100.0% | 11.1% | 20.0% | 46.7% | 8 | 0 |
-| Trusted record only | 100.0% | 77.8% | 87.5% | 86.7% | 2 | 0 |
+| QR and signature only | 50.0% | 33.3% | 40.0% | 55.0% | 6 | 3 |
+| Plain weighted average | 100.0% | 11.1% | 20.0% | 60.0% | 8 | 0 |
+| Trusted record only | 100.0% | 77.8% | 87.5% | 90.0% | 2 | 0 |
 
 The full per-case table, confusion matrix and limitations are in
 `docs/evaluation-results.md`. The set is small and targeted, so these numbers are a

@@ -82,6 +82,9 @@ app:
     render-dpi: 300
     # If PDF text is shorter than this, the page is treated as scanned and OCR is used.
     min-text-length: 40
+    # On a failed QR/OCR read, retry once on a median-cleaned copy of the page.
+    # This recovers noisy scans without slowing down clean documents.
+    denoise-retry: true
   evaluation:
     # Off by default. The offline runner starts with --app.evaluation.enabled=true.
     enabled: false
