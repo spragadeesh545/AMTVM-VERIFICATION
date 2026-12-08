@@ -126,6 +126,10 @@ export const uploadLibraryCertificate = (file) => {
     })
     .then((res) => res.data);
 };
+export const removeLibraryCertificate = (id) =>
+  api.post(`/api/admin/certificates/${id}/remove`).then((res) => res.data);
+export const deleteLibraryCertificate = (id) =>
+  api.delete(`/api/admin/certificates/${id}`).then((res) => res.data);
 
 // --- Verifier: shared certificate library ---------------------------------
 export const getSharedCertificates = () =>

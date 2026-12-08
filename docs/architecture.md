@@ -308,6 +308,11 @@ also removes the audit row.
 - `POST /api/admin/certificates` (admin) stores `shared = true`; every verifier may verify it.
 - `GET /api/certificates/library` lists shared documents with the caller's own latest
   result (`verifiedByMe`) and the total verification count.
+- `POST /api/admin/certificates/{id}/remove` clears `shared`, so the document leaves every
+  verifier's library while the stored file and existing results stay for audit.
+- `DELETE /api/admin/certificates/{id}` deletes the row and stored file, but only when the
+  document has no verification history. Deleting verified documents would erase audit
+  evidence, so that case is refused in the service.
 
 `VerificationService.verify` enforces both rules: the caller must have
 `ROLE_VERIFIER`, and the certificate must be shared or uploaded by that verifier. The

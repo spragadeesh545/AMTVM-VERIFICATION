@@ -14,4 +14,6 @@ public interface VerificationRequestRepository extends JpaRepository<Verificatio
     List<VerificationRequest> findAllByOrderByCreatedAtDesc();
 
     List<VerificationRequest> findByCertificateIdOrderByCreatedAtDesc(Long certificateId);
+
+    boolean existsByCertificateId(Long certificateId);
 }

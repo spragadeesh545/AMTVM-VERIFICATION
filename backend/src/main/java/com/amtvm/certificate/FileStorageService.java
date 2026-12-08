@@ -92,6 +92,26 @@ public class FileStorageService {
     }
 
     /**
+     * Deletes a stored document. Only paths inside the configured upload directory
+     * are removed; the database row is deleted by the caller first.
+     */
+    public void delete(String storedPath) {
+        if (storedPath == null || storedPath.isBlank()) {
+            return;
+        }
+        Path target = Paths.get(storedPath).toAbsolutePath().normalize();
+        if (!target.startsWith(root)) {
+            log.warn("Refusing to delete a file outside the upload directory: {}", target);
+            return;
+        }
+        try {
+            Files.deleteIfExists(target);
+        } catch (IOException ex) {
+            log.warn("Could not delete stored file {}: {}", target, ex.getMessage());
+        }
+    }
+
+    /**
      * Sniffs the first bytes of the file. Client-supplied content types are easy to
      * fake, so the bytes are the authority.
      */

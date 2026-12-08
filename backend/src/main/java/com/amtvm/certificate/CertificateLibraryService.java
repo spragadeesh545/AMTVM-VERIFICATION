@@ -26,15 +26,18 @@ public class CertificateLibraryService {
     private final VerificationRequestRepository requestRepository;
     private final UserRepository userRepository;
     private final CertificateService certificateService;
+    private final FileStorageService storageService;
 
     public CertificateLibraryService(CertificateRepository certificateRepository,
                                      VerificationRequestRepository requestRepository,
                                      UserRepository userRepository,
-                                     CertificateService certificateService) {
+                                     CertificateService certificateService,
+                                     FileStorageService storageService) {
         this.certificateRepository = certificateRepository;
         this.requestRepository = requestRepository;
         this.userRepository = userRepository;
         this.certificateService = certificateService;
+        this.storageService = storageService;
     }
 
     /** Administrator upload: the document becomes available to every verifier. */
@@ -42,6 +45,33 @@ public class CertificateLibraryService {
     public CertificateUploadResponse addToLibrary(org.springframework.web.multipart.MultipartFile file,
                                                   String username) {
         return certificateService.upload(file, username, true);
+    }
+
+    /**
+     * Removes a document from the shared library. Verifiers stop seeing it, but the
+     * stored file and any earlier verification results are kept for audit.
+     */
+    @Transactional
+    public void removeFromLibrary(Long certificateId) {
+        Certificate certificate = requireSharedCertificate(certificateId);
+        certificate.setShared(false);
+        certificateRepository.save(certificate);
+    }
+
+    /**
+     * Permanently deletes a library document and its stored file. A document with
+     * verification history cannot be deleted, because that would erase audit
+     * evidence; use {@link #removeFromLibrary(Long)} instead.
+     */
+    @Transactional
+    public void delete(Long certificateId) {
+        Certificate certificate = requireSharedCertificate(certificateId);
+        if (requestRepository.existsByCertificateId(certificateId)) {
+            throw new IllegalArgumentException(
+                    "This library document has verification history. Remove access instead of deleting it.");
+        }
+        certificateRepository.delete(certificate);
+        storageService.delete(certificate.getStoragePath());
     }
 
     /** Administrator view: every library document and how often it was checked. */
@@ -93,6 +123,16 @@ public class CertificateLibraryService {
                 verificationCount,
                 displayed == null ? null : displayed.getDecision(),
                 displayed == null ? null : displayed.getId());
+    }
+
+    private Certificate requireSharedCertificate(Long certificateId) {
+        Certificate certificate = certificateRepository.findById(certificateId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Certificate " + certificateId + " was not found."));
+        if (!certificate.isShared()) {
+            throw new IllegalArgumentException("This document is not in the shared library.");
+        }
+        return certificate;
     }
 
     private User requireUser(String username) {

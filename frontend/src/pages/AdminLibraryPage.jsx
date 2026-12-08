@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { getAdminLibrary, uploadLibraryCertificate } from "../api/client";
+import {
+  deleteLibraryCertificate,
+  getAdminLibrary,
+  removeLibraryCertificate,
+  uploadLibraryCertificate,
+} from "../api/client";
 import AdminTabs from "../components/AdminTabs";
 import AppFooter from "../components/AppFooter";
 import AppHeader from "../components/AppHeader";
@@ -27,6 +32,7 @@ export default function AdminLibraryPage() {
   const [error, setError] = useState(null);
   const [lastUpload, setLastUpload] = useState(null);
   const [dragging, setDragging] = useState(false);
+  const [busyId, setBusyId] = useState(null);
   const inputRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -73,6 +79,41 @@ export default function AdminLibraryPage() {
       setError(err.message);
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleRemove(row) {
+    const confirmed = window.confirm(
+      `Remove shared access for ${row.originalFilename}? Verifiers will no longer see it. ` +
+        "Existing verification results are kept.",
+    );
+    if (!confirmed) return;
+    setBusyId(row.id);
+    setError(null);
+    try {
+      await removeLibraryCertificate(row.id);
+      setRows((current) => current.filter((item) => item.id !== row.id));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(row) {
+    const confirmed = window.confirm(
+      `Permanently delete ${row.originalFilename} and its stored file? This cannot be undone.`,
+    );
+    if (!confirmed) return;
+    setBusyId(row.id);
+    setError(null);
+    try {
+      await deleteLibraryCertificate(row.id);
+      setRows((current) => current.filter((item) => item.id !== row.id));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -228,11 +269,37 @@ export default function AdminLibraryPage() {
                         )}
                       </td>
                       <td>
-                        {row.lastVerificationId ? (
-                          <Link to={`/verifications/${row.lastVerificationId}`}>Open</Link>
-                        ) : (
-                          <span className="muted small">—</span>
-                        )}
+                        <div className="row-actions">
+                          {row.lastVerificationId ? (
+                            <Link
+                              className="btn-small"
+                              to={`/verifications/${row.lastVerificationId}`}
+                            >
+                              Open
+                            </Link>
+                          ) : null}
+                          <button
+                            className="btn-small btn-small-warn"
+                            type="button"
+                            disabled={busyId === row.id}
+                            onClick={() => handleRemove(row)}
+                          >
+                            Remove access
+                          </button>
+                          <button
+                            className="btn-small btn-small-danger"
+                            type="button"
+                            disabled={busyId === row.id || row.verificationCount > 0}
+                            title={
+                              row.verificationCount > 0
+                                ? "This document has verification history. Remove access instead."
+                                : "Permanently delete this document."
+                            }
+                            onClick={() => handleDelete(row)}
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
