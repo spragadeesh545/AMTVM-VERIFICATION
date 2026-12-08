@@ -21,7 +21,7 @@ import java.util.Map;
  * <p>Run from the {@code backend} directory:</p>
  * <pre>
  * mvn -q compile exec:java -Dexec.mainClass=com.amtvm.tools.RecordCertificateGenerator ^
- *   -Dexec.args="--institution DIT --name kumar --register 21CS003 --course B.E --department CSE --cgpa 8.90 --year 2025 --cert DIT-25-206"
+ *   -Dexec.args="--institution DIT --name kumar --register 21CS003 --course B.E --department CSE --cgpa 8.20 --year 2025 --cert DIT-25-206"
  * </pre>
  *
  * <p>Only the mock institution {@code DIT} has a demo signing key. Certificates
@@ -190,7 +190,7 @@ public final class RecordCertificateGenerator {
                 Optional:
                   --institution DIT (default), SCE or MIS
                   --department  Department
-                  --cgpa        CGPA, for example 8.90
+                  --cgpa        CGPA, for example 8.20
                   --year        Year of passing, default: current year
                   --cert        Certificate ID, default: <institution>-<year>-<register>
                   --out         Output PDF path, default: sample-data/my-certificate/
@@ -198,7 +198,7 @@ public final class RecordCertificateGenerator {
 
                 Example (run from the backend directory):
                   mvn -q compile exec:java -Dexec.mainClass=com.amtvm.tools.RecordCertificateGenerator ^
-                    -Dexec.args="--institution DIT --name kumar --register 21CS003 --course B.E --department CSE --cgpa 8.90 --year 2025 --cert DIT-25-206"
+                    -Dexec.args="--institution DIT --name kumar --register 21CS003 --course B.E --department CSE --cgpa 8.20 --year 2025 --cert DIT-25-206"
                 """);
     }
 }

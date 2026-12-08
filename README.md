@@ -520,7 +520,7 @@ It writes a synthetic PDF and a byte-identical copy:
 
 ```powershell
 mvn -q compile exec:java -Dexec.mainClass=com.amtvm.tools.RecordCertificateGenerator ^
-  -Dexec.args="--institution DIT --name kumar --register 21CS003 --course B.E --department CSE --cgpa 8.90 --year 2025 --cert DIT-25-206"
+  -Dexec.args="--institution DIT --name kumar --register 21CS003 --course B.E --department CSE --cgpa 8.20 --year 2025 --cert DIT-25-206"
 ```
 
 The files are written to `sample-data/my-certificate/` (git-ignored). Upload the
