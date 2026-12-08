@@ -291,7 +291,7 @@ model; they only change which documents and records are available.
 | `POST /api/admin/academic-records` | Add a record; register number unique per institution |
 | `PUT /api/admin/academic-records/{id}` | Edit a record |
 | `POST /api/admin/academic-records/{id}/retire` | Keep the row, set `record_status = RETIRED` |
-| `DELETE /api/admin/academic-records/{id}` | Permanent delete |
+| `DELETE /api/admin/academic-records/{id}` | Permanent delete; body must repeat the admin password |
 | `POST /api/admin/academic-records/prefill` | Extract a PDF's fields for the form and delete the temporary upload |
 
 Verification reads only `record_status = ACTIVE` rows through
@@ -299,6 +299,13 @@ Verification reads only `record_status = ACTIVE` rows through
 `findByRegisterNumberAndRecordStatus`. A retired record therefore becomes
 `UNAVAILABLE` evidence instead of being trusted; deleting it has the same effect and
 also removes the audit row.
+
+**Password re-authentication on delete.** `DELETE /api/admin/academic-records/{id}` accepts
+`{"password": "..."}` and checks it against the signed-in administrator's BCrypt hash
+before touching the row. This guards the irreplaceable part of the system: deleting the
+wrong trusted record silently changes every later verification. A wrong password is a
+`400` and nothing is deleted. Retire remains password-free because it keeps the row and
+is reversible by editing the record back to `ACTIVE`.
 
 **Shared certificate library**
 

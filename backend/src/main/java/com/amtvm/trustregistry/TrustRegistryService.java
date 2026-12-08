@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,6 +22,8 @@ import com.amtvm.extraction.ExtractedFields;
 import com.amtvm.extraction.ExtractionResult;
 import com.amtvm.institution.Institution;
 import com.amtvm.institution.InstitutionRepository;
+import com.amtvm.user.User;
+import com.amtvm.user.UserRepository;
 
 /**
  * Administrator management of the trusted academic records.
@@ -38,17 +41,23 @@ public class TrustRegistryService {
 
     private final AcademicRecordRepository recordRepository;
     private final InstitutionRepository institutionRepository;
+    private final UserRepository userRepository;
     private final FileStorageService storageService;
     private final CertificateExtractor extractor;
+    private final PasswordEncoder passwordEncoder;
 
     public TrustRegistryService(AcademicRecordRepository recordRepository,
                                 InstitutionRepository institutionRepository,
+                                UserRepository userRepository,
                                 FileStorageService storageService,
-                                CertificateExtractor extractor) {
+                                CertificateExtractor extractor,
+                                PasswordEncoder passwordEncoder) {
         this.recordRepository = recordRepository;
         this.institutionRepository = institutionRepository;
+        this.userRepository = userRepository;
         this.storageService = storageService;
         this.extractor = extractor;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
@@ -122,9 +131,17 @@ public class TrustRegistryService {
         return AcademicRecordView.from(recordRepository.save(record));
     }
 
-    /** Permanent delete: the record is removed and cannot be restored. */
+    /**
+     * Permanent delete: the record is removed and cannot be restored.
+     *
+     * <p>Because trusted data is the reference every certificate is judged
+     * against, the administrator's password is checked again before the row is
+     * removed. A stolen or unattended session alone is therefore not enough to
+     * erase the registry.</p>
+     */
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, String username, String password) {
+        requirePassword(username, password);
         AcademicRecord record = requireRecord(id);
         recordRepository.delete(record);
     }
@@ -150,6 +167,15 @@ public class TrustRegistryService {
             } catch (IOException ex) {
                 log.warn("Could not delete prefill upload {}: {}", path, ex.getMessage());
             }
+        }
+    }
+
+    /** Re-check the signed-in administrator's password; never log the value. */
+    private void requirePassword(String username, String password) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user no longer exists."));
+        if (password == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+            throw new IllegalArgumentException("Password is incorrect. The record was not deleted.");
         }
     }
 

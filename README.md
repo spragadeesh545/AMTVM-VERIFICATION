@@ -216,7 +216,7 @@ Health check: http://localhost:8080/api/health
 | `POST` | `/api/admin/academic-records` | admin | Add a trusted record |
 | `PUT` | `/api/admin/academic-records/{id}` | admin | Edit a trusted record |
 | `POST` | `/api/admin/academic-records/{id}/retire` | admin | Stop using a record for verification |
-| `DELETE` | `/api/admin/academic-records/{id}` | admin | Permanently delete a record |
+| `DELETE` | `/api/admin/academic-records/{id}` | admin | Permanently delete a record (JSON body `{password}`) |
 | `POST` | `/api/admin/academic-records/prefill` | admin | Read a PDF and return fields for the form (nothing is saved) |
 | `GET` | `/api/admin/certificates` | admin | List library documents, including removed ones |
 | `POST` | `/api/admin/certificates` | admin | Add a certificate to the shared library |
@@ -379,6 +379,13 @@ submits the form. Register numbers are unique within one institution.
 A record can be **retired** or **permanently deleted**. Retiring keeps the row for audit
 but removes it from verification; only `ACTIVE` records are used for comparison. Delete
 removes the row completely and cannot be undone.
+
+**Deleting trusted data needs the admin password.** Because every certificate is judged
+against this registry, a permanent delete asks for the signed-in administrator's password
+again and the backend verifies it before removing the row. A valid token alone is not
+enough for an irreversible change. A wrong password returns `400` and the record is left
+untouched. Retiring a record does not need the password: it keeps the audit row and only
+stops the record being used.
 
 **Adding a certificate.** An administrator uploads a PDF or image from the certificate
 library tab. The file is stored normally and marked `shared`; every verifier can then see

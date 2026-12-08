@@ -102,8 +102,8 @@ export const updateTrustRecord = (id, payload) =>
   api.put(`/api/admin/academic-records/${id}`, payload).then((res) => res.data);
 export const retireTrustRecord = (id) =>
   api.post(`/api/admin/academic-records/${id}/retire`).then((res) => res.data);
-export const deleteTrustRecord = (id) =>
-  api.delete(`/api/admin/academic-records/${id}`).then((res) => res.data);
+export const deleteTrustRecord = (id, password) =>
+  api.delete(`/api/admin/academic-records/${id}`, { data: { password } }).then((res) => res.data);
 export const prefillTrustRecord = (file) => {
   const form = new FormData();
   form.append("file", file);

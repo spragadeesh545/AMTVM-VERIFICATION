@@ -10,6 +10,7 @@ import {
 } from "../api/client";
 import AdminTabs from "../components/AdminTabs";
 import AppHeader from "../components/AppHeader";
+import PasswordConfirmDialog from "../components/PasswordConfirmDialog";
 
 const EMPTY = {
   institutionId: "",
@@ -45,6 +46,9 @@ export default function AdminRecordsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [prefillNote, setPrefillNote] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const prefillRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -187,19 +191,30 @@ export default function AdminRecordsPage() {
     }
   }
 
-  async function handleDelete(record) {
-    const confirmed = window.confirm(
-      `Permanently delete ${record.registerNumber} (${record.institutionCode})? This cannot be undone.`,
-    );
-    if (!confirmed) return;
-    setBusyId(record.id);
-    setError(null);
+  function requestDelete(record) {
+    setDeleteError(null);
+    setDeleteTarget(record);
+  }
+
+  function cancelDelete() {
+    if (deleting) return;
+    setDeleteTarget(null);
+    setDeleteError(null);
+  }
+
+  async function confirmDelete(password) {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    setBusyId(deleteTarget.id);
     try {
-      await deleteTrustRecord(record.id);
-      setRecords((current) => current.filter((row) => row.id !== record.id));
+      await deleteTrustRecord(deleteTarget.id, password);
+      setRecords((current) => current.filter((row) => row.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (err) {
-      setError(err.message);
+      setDeleteError(err.message);
     } finally {
+      setDeleting(false);
       setBusyId(null);
     }
   }
@@ -465,7 +480,7 @@ export default function AdminRecordsPage() {
                             className="btn-small btn-small-danger"
                             type="button"
                             disabled={busyId === record.id}
-                            onClick={() => handleDelete(record)}
+                            onClick={() => requestDelete(record)}
                           >
                             Delete
                           </button>
@@ -478,6 +493,19 @@ export default function AdminRecordsPage() {
           </div>
         </section>
       </main>
+
+      {deleteTarget && (
+        <PasswordConfirmDialog
+          key={deleteTarget.id}
+          title="Delete trusted record"
+          description={`Permanently delete ${deleteTarget.registerNumber} (${deleteTarget.institutionCode})? Certificates will no longer be checked against this record, and it cannot be restored. Enter your admin password to continue.`}
+          confirmLabel="Delete permanently"
+          busy={deleting}
+          error={deleteError}
+          onCancel={cancelDelete}
+          onConfirm={confirmDelete}
+        />
+      )}
     </div>
   );
 }
