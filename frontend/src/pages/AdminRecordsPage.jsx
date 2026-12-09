@@ -413,7 +413,7 @@ export default function AdminRecordsPage() {
               <tbody>
                 {loading && (
                   <tr>
-                    <td colSpan={9} className="muted">
+                    <td colSpan={9} data-label="" className="muted">
                       Loading records…
                     </td>
                   </tr>
@@ -421,7 +421,7 @@ export default function AdminRecordsPage() {
 
                 {!loading && records.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="muted">
+                    <td colSpan={9} data-label="" className="muted">
                       No trusted records yet. Add the first one.
                     </td>
                   </tr>
@@ -430,23 +430,25 @@ export default function AdminRecordsPage() {
                 {!loading &&
                   records.map((record) => (
                     <tr key={record.id}>
-                      <td>
+                      <td data-label="Institution">
                         <strong>{record.institutionCode}</strong>
                         <div className="muted small">{record.institutionName}</div>
                       </td>
-                      <td className="mono">{record.registerNumber}</td>
-                      <td>{record.studentName}</td>
-                      <td>
+                      <td data-label="Register" className="mono">
+                        {record.registerNumber}
+                      </td>
+                      <td data-label="Student">{record.studentName}</td>
+                      <td data-label="Course">
                         {record.course}
                         {record.department ? (
                           <div className="muted small">{record.department}</div>
                         ) : null}
                       </td>
-                      <td className="trust-cell">
+                      <td data-label="CGPA" className="trust-cell">
                         {record.cgpa == null ? "—" : Number(record.cgpa).toFixed(2)}
                       </td>
-                      <td>{record.passingYear ?? "—"}</td>
-                      <td>
+                      <td data-label="Year">{record.passingYear ?? "—"}</td>
+                      <td data-label="Status">
                         <span
                           className={`badge badge-${
                             record.recordStatus === "ACTIVE" ? "active" : "pending"
@@ -455,8 +457,10 @@ export default function AdminRecordsPage() {
                           {statusLabel(record.recordStatus)}
                         </span>
                       </td>
-                      <td className="muted small">{formatDate(record.updatedAt)}</td>
-                      <td>
+                      <td data-label="Updated" className="muted small">
+                        {formatDate(record.updatedAt)}
+                      </td>
+                      <td data-label="">
                         <div className="row-actions">
                           <button
                             className="btn-small"

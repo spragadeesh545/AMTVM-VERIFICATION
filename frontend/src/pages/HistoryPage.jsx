@@ -137,48 +137,58 @@ export default function HistoryPage() {
 
               {exportError && <p className="bad-text small">{exportError}</p>}
 
-              <table className="history-table">
-                <thead>
-                  <tr>
-                    <th>When</th>
-                    <th>File</th>
-                    <th>Register</th>
-                    <th>Institution</th>
-                    <th>Decision</th>
-                    <th>Score</th>
-                    <th>Review</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.requestId}>
-                      <td className="muted small">{formatDate(row.createdAt)}</td>
-                      <td className="mono">{row.originalFilename}</td>
-                      <td className="mono">{row.registerNumber ?? "—"}</td>
-                      <td>{row.institutionCode ?? "—"}</td>
-                      <td>
-                        <span className={`badge badge-${String(row.decision).toLowerCase()}`}>
-                          {decisionLabel(row.decision)}
-                        </span>
-                      </td>
-                      <td className="trust-cell">{number(row.trustScore)}</td>
-                      <td>
-                        {row.reviewed ? (
-                          <span className="badge badge-reviewed" title={row.reviewNote ?? ""}>
-                            Reviewed
-                          </span>
-                        ) : (
-                          <span className="muted small">—</span>
-                        )}
-                      </td>
-                      <td>
-                        <Link to={`/verifications/${row.requestId}`}>Open</Link>
-                      </td>
+              <div className="table-scroll">
+                <table className="history-table">
+                  <thead>
+                    <tr>
+                      <th>When</th>
+                      <th>File</th>
+                      <th>Register</th>
+                      <th>Institution</th>
+                      <th>Decision</th>
+                      <th>Score</th>
+                      <th>Review</th>
+                      <th />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <tr key={row.requestId}>
+                        <td data-label="When" className="muted small">
+                          {formatDate(row.createdAt)}
+                        </td>
+                        <td data-label="File" className="mono">
+                          {row.originalFilename}
+                        </td>
+                        <td data-label="Register" className="mono">
+                          {row.registerNumber ?? "—"}
+                        </td>
+                        <td data-label="Institution">{row.institutionCode ?? "—"}</td>
+                        <td data-label="Decision">
+                          <span className={`badge badge-${String(row.decision).toLowerCase()}`}>
+                            {decisionLabel(row.decision)}
+                          </span>
+                        </td>
+                        <td data-label="Score" className="trust-cell">
+                          {number(row.trustScore)}
+                        </td>
+                        <td data-label="Review">
+                          {row.reviewed ? (
+                            <span className="badge badge-reviewed" title={row.reviewNote ?? ""}>
+                              Reviewed
+                            </span>
+                          ) : (
+                            <span className="muted small">—</span>
+                          )}
+                        </td>
+                        <td data-label="">
+                          <Link to={`/verifications/${row.requestId}`}>Open</Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           </>
         )}

@@ -116,15 +116,19 @@ export default function SharedCertificatesPage() {
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.id}>
-                      <td>
+                      <td data-label="File">
                         <span className="mono">{row.originalFilename}</span>
                         <div className="muted small">
                           {formatBytes(row.fileSize)} · {row.contentType}
                         </div>
                       </td>
-                      <td className="muted small">{formatDate(row.uploadedAt)}</td>
-                      <td>{row.uploadedByFullName ?? row.uploadedByUsername ?? "—"}</td>
-                      <td>
+                      <td data-label="Added" className="muted small">
+                        {formatDate(row.uploadedAt)}
+                      </td>
+                      <td data-label="Added by">
+                        {row.uploadedByFullName ?? row.uploadedByUsername ?? "—"}
+                      </td>
+                      <td data-label="My check">
                         {row.verifiedByMe ? (
                           <span
                             className={`badge badge-${String(row.lastDecision).toLowerCase()}`}
@@ -135,8 +139,10 @@ export default function SharedCertificatesPage() {
                           <span className="muted small">Not checked yet</span>
                         )}
                       </td>
-                      <td className="trust-cell">{row.verificationCount}</td>
-                      <td>
+                      <td data-label="Checks" className="trust-cell">
+                        {row.verificationCount}
+                      </td>
+                      <td data-label="">
                         <div className="row-actions">
                           {row.verifiedByMe && row.lastVerificationId ? (
                             <Link

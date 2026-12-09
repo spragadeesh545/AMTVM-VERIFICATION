@@ -140,21 +140,25 @@ export default function AdminUsersPage() {
                 <tbody>
                   {visible.map((row) => (
                     <tr key={row.id}>
-                      <td>{row.fullName}</td>
-                      <td className="mono">{row.username}</td>
-                      <td>{row.email}</td>
-                      <td>
+                      <td data-label="Name">{row.fullName}</td>
+                      <td data-label="Username" className="mono">
+                        {row.username}
+                      </td>
+                      <td data-label="Email">{row.email}</td>
+                      <td data-label="Status">
                         <span className={`badge badge-${row.accountStatus.toLowerCase()}`}>
                           {statusLabel(row.accountStatus)}
                         </span>
                       </td>
-                      <td className="muted small">{formatDate(row.createdAt)}</td>
-                      <td className="muted small">
+                      <td data-label="Requested" className="muted small">
+                        {formatDate(row.createdAt)}
+                      </td>
+                      <td data-label="Reviewed" className="muted small">
                         {row.reviewedAt
                           ? `${row.reviewedBy ?? "admin"} · ${formatDate(row.reviewedAt)}`
                           : "—"}
                       </td>
-                      <td>
+                      <td data-label="">
                         <div className="row-actions">
                           {row.accountStatus !== "ACTIVE" && (
                             <button

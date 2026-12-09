@@ -230,17 +230,23 @@ export default function ResultPage() {
                 <tbody>
                   {verification.evidence.map((item) => (
                     <tr key={item.type}>
-                      <td className="mono">{item.type.replaceAll("_", " ")}</td>
-                      <td>
+                      <td data-label="Check" className="mono">
+                        {item.type.replaceAll("_", " ")}
+                      </td>
+                      <td data-label="Result">
                         <span className={`badge badge-${item.status.toLowerCase()}`}>
                           {item.status.replaceAll("_", " ")}
                         </span>
                       </td>
-                      <td className="trust-cell">{item.trustValue.toFixed(2)}</td>
-                      <td className="trust-cell">
+                      <td data-label="Trust" className="trust-cell">
+                        {item.trustValue.toFixed(2)}
+                      </td>
+                      <td data-label="Vote" className="trust-cell">
                         {item.weight > 0 ? `${Math.round(item.weight * 100)}%` : "—"}
                       </td>
-                      <td className="muted">{item.explanation}</td>
+                      <td data-label="Why" className="muted">
+                        {item.explanation}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -268,10 +274,14 @@ export default function ResultPage() {
                       const [cls, text] = fieldResult(field.similarity);
                       return (
                         <tr key={field.key}>
-                          <td>{field.label}</td>
-                          <td className="mono">{field.document || "not found"}</td>
-                          <td className="mono">{field.record || "not found"}</td>
-                          <td>
+                          <td data-label="Field">{field.label}</td>
+                          <td data-label="Document" className="mono">
+                            {field.document || "not found"}
+                          </td>
+                          <td data-label="Trusted record" className="mono">
+                            {field.record || "not found"}
+                          </td>
+                          <td data-label="Result">
                             <span className={`badge badge-${cls}`}>{text}</span>
                           </td>
                         </tr>

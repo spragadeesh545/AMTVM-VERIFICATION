@@ -300,23 +300,29 @@ export default function AdminLibraryPage() {
                 <tbody>
                   {visibleRows.map((row) => (
                     <tr key={row.id}>
-                      <td>
+                      <td data-label="File">
                         <span className="mono">{row.originalFilename}</span>
                         <div className="muted small">
                           {formatBytes(row.fileSize)} · {row.contentType}
                         </div>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <span
                           className={`badge ${row.shared ? "badge-active" : "badge-pending"}`}
                         >
                           {row.shared ? "Shared" : "Removed"}
                         </span>
                       </td>
-                      <td>{row.uploadedByFullName ?? row.uploadedByUsername ?? "—"}</td>
-                      <td className="muted small">{formatDate(row.uploadedAt)}</td>
-                      <td className="trust-cell">{row.verificationCount}</td>
-                      <td>
+                      <td data-label="Added by">
+                        {row.uploadedByFullName ?? row.uploadedByUsername ?? "—"}
+                      </td>
+                      <td data-label="Added" className="muted small">
+                        {formatDate(row.uploadedAt)}
+                      </td>
+                      <td data-label="Checks" className="trust-cell">
+                        {row.verificationCount}
+                      </td>
+                      <td data-label="Latest decision">
                         {row.lastDecision ? (
                           <span
                             className={`badge badge-${String(row.lastDecision).toLowerCase()}`}
@@ -327,7 +333,7 @@ export default function AdminLibraryPage() {
                           <span className="muted small">Not checked yet</span>
                         )}
                       </td>
-                      <td>
+                      <td data-label="">
                         <div className="row-actions">
                           {row.lastVerificationId ? (
                             <Link

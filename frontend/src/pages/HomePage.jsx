@@ -205,22 +205,28 @@ export default function HomePage() {
                       <tbody>
                         {recent.map((row) => (
                           <tr key={row.requestId}>
-                            <td className="muted small">{formatDate(row.createdAt)}</td>
-                            <td className="mono">{row.originalFilename}</td>
-                            <td className="mono">{row.registerNumber ?? "—"}</td>
-                            <td>
+                            <td data-label="When" className="muted small">
+                              {formatDate(row.createdAt)}
+                            </td>
+                            <td data-label="File" className="mono">
+                              {row.originalFilename}
+                            </td>
+                            <td data-label="Register" className="mono">
+                              {row.registerNumber ?? "—"}
+                            </td>
+                            <td data-label="Decision">
                               <span
                                 className={`badge badge-${String(row.decision).toLowerCase()}`}
                               >
                                 {decisionLabel(row.decision)}
                               </span>
                             </td>
-                            <td className="trust-cell">
+                            <td data-label="Score" className="trust-cell">
                               {typeof row.trustScore === "number"
                                 ? row.trustScore.toFixed(2)
                                 : "—"}
                             </td>
-                            <td>
+                            <td data-label="">
                               <Link to={`/verifications/${row.requestId}`}>Open</Link>
                             </td>
                           </tr>
