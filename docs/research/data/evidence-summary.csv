@@ -1,0 +1,8 @@
+evidence_type,total_cases,available_cases,unavailable_cases,availability_pct,positive_cases,partial_cases,contradiction_cases,duplicate_found_cases,status_breakdown,avg_trust_available,min_trust_available,max_trust_available,min_weight_share,max_weight_share,avg_trust_genuine,avg_trust_fraudulent,avg_trust_unverifiable,conflict_triggering_cases,conflict_entries,conflict_case_ids
+ACADEMIC_RECORD,23,22,1,95.7,15,6,1,0,MATCH=15;PARTIAL_MATCH=6;MISMATCH=1;UNAVAILABLE=1,0.9261,0.5000,1.0000,0.0000,0.4110,1.0000,0.8194,1.0000,7,8,F01;F02;F03;F04;F05;F06;F09
+OCR_TEXT,23,23,0,100.0,23,0,0,0,VALID=23,0.9883,0.9325,1.0000,0.1000,0.1429,0.9775,1.0000,1.0000,0,0,
+QR_CODE,23,21,2,91.3,19,0,2,0,MATCH=19;MISMATCH=2;UNAVAILABLE=2,0.9226,0.0000,1.0000,0.0000,0.1714,1.0000,0.8194,1.0000,2,2,F06;F08
+SIGNATURE,23,19,4,82.6,18,0,1,0,VALID=18;INVALID=1;UNAVAILABLE=4,0.9474,0.0000,1.0000,0.0000,0.2143,1.0000,0.8889,1.0000,1,1,F07
+HASH,23,23,0,100.0,23,0,0,0,VALID=23,1.0000,1.0000,1.0000,0.1000,0.1429,1.0000,1.0000,1.0000,0,0,
+DUPLICATE,23,23,0,100.0,22,0,0,1,MATCH=22;DUPLICATE_FOUND=1,0.9652,0.2000,1.0000,0.1000,0.1429,0.9333,1.0000,1.0000,0,0,
+CONSISTENCY,23,23,0,100.0,21,2,0,0,VALID=21;PARTIAL_MATCH=2,0.9837,0.7500,1.0000,0.1300,0.1857,1.0000,0.9861,0.8750,0,0,

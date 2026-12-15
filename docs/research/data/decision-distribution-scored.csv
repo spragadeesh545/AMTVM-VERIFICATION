@@ -1,0 +1,4 @@
+expected,verified,suspicious,requires_manual_review,inconclusive,total_scored
+GENUINE,11,0,0,0,11
+FRAUDULENT,0,5,4,0,9
+UNVERIFIABLE,0,0,0,2,2

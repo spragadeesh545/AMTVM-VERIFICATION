@@ -1,0 +1,5 @@
+metric,successes_k,cases_n,estimate_pct,wilson_95_lower_pct,wilson_95_upper_pct
+binary_accuracy,20,20,100.0,83.9,100.0
+precision_fraudulent_class,9,9,100.0,70.1,100.0
+recall_fraudulent_class,9,9,100.0,70.1,100.0
+three_class_accuracy,22,22,100.0,85.1,100.0

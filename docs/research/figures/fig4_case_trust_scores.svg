@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1600" height="900" fill="#ffffff"/>
+<text x="72" y="54" font-size="34" font-weight="700" fill="#1a1a1a" text-anchor="start" opacity="1">Per-case trust score and final decision</text>
+<text x="72" y="90" font-size="20" font-weight="400" fill="#555555" text-anchor="start" opacity="1">Cases ordered by ground-truth group. Score alone does not determine the decision: issuer/record availability and conflicts also matter.</text>
+<circle cx="96" cy="132" r="9" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="116" y="139" font-size="19" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">VERIFIED</text>
+<rect x="438" y="124" width="16" height="16" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="466" y="139" font-size="19" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">SUSPICIOUS</text>
+<polygon points="796,122 806,132 796,142 786,132" fill="#E69F00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="816" y="139" font-size="19" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">REQUIRES MANUAL REVIEW</text>
+<polygon points="1146,122 1155,140 1137,140" fill="#0072B2" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1166" y="139" font-size="19" font-weight="400" fill="#1a1a1a" text-anchor="start" opacity="1">INCONCLUSIVE</text>
+<text x="445.54347826086956" y="214" font-size="19" font-weight="600" fill="#333333" text-anchor="middle" opacity="1">Genuine (G01-G11)</text>
+<rect x="791.0869565217391" y="245" width="565.4347826086956" height="485" rx="0" fill="#F7F7F7" stroke="none" stroke-width="0"/>
+<line x1="791.0869565217391" y1="245" x2="791.0869565217391" y2="730" stroke="#c8c8c8" stroke-width="1" opacity="1" stroke-dasharray="5 5"/>
+<text x="1073.804347826087" y="214" font-size="19" font-weight="600" fill="#333333" text-anchor="middle" opacity="1">Fraudulent (F01-F09)</text>
+<line x1="1356.5217391304348" y1="245" x2="1356.5217391304348" y2="730" stroke="#c8c8c8" stroke-width="1" opacity="1" stroke-dasharray="5 5"/>
+<text x="1476.1739130434783" y="188" font-size="19" font-weight="600" fill="#333333" text-anchor="end" opacity="1">Unverifiable (U01-U02)</text>
+<rect x="1482.1739130434783" y="245" width="62.82608695652174" height="485" rx="0" fill="#F7F7F7" stroke="none" stroke-width="0"/>
+<line x1="1482.1739130434783" y1="245" x2="1482.1739130434783" y2="730" stroke="#c8c8c8" stroke-width="1" opacity="1" stroke-dasharray="5 5"/>
+<text x="1541" y="214" font-size="19" font-weight="600" fill="#333333" text-anchor="end" opacity="1">Duplicate (B01)</text>
+<line x1="100" y1="730" x2="1545" y2="730" stroke="#9e9e9e" stroke-width="1.5" opacity="1"/>
+<text x="84" y="736" font-size="19" font-weight="400" fill="#555555" text-anchor="end" opacity="1">0.0</text>
+<line x1="100" y1="633" x2="1545" y2="633" stroke="#e3e3e3" stroke-width="1" opacity="1"/>
+<text x="84" y="639" font-size="19" font-weight="400" fill="#555555" text-anchor="end" opacity="1">0.2</text>
+<line x1="100" y1="536" x2="1545" y2="536" stroke="#e3e3e3" stroke-width="1" opacity="1"/>
+<text x="84" y="542" font-size="19" font-weight="400" fill="#555555" text-anchor="end" opacity="1">0.4</text>
+<line x1="100" y1="438.99999999999994" x2="1545" y2="438.99999999999994" stroke="#e3e3e3" stroke-width="1" opacity="1"/>
+<text x="84" y="444.99999999999994" font-size="19" font-weight="400" fill="#555555" text-anchor="end" opacity="1">0.6</text>
+<line x1="100" y1="342" x2="1545" y2="342" stroke="#e3e3e3" stroke-width="1" opacity="1"/>
+<text x="84" y="348" font-size="19" font-weight="400" fill="#555555" text-anchor="end" opacity="1">0.8</text>
+<line x1="100" y1="245" x2="1545" y2="245" stroke="#e3e3e3" stroke-width="1" opacity="1"/>
+<text x="84" y="251" font-size="19" font-weight="400" fill="#555555" text-anchor="end" opacity="1">1.0</text>
+<text x="36" y="487.5" font-size="21" font-weight="400" fill="#333333" text-anchor="middle" opacity="1" transform="rotate(-90 36 487.5)">Trust score (0-1)</text>
+<line x1="100" y1="317.75" x2="1545" y2="317.75" stroke="#444444" stroke-width="1.5" opacity="1" stroke-dasharray="8 6"/>
+<text x="110" y="308.75" font-size="16" font-weight="400" fill="#444444" text-anchor="start" opacity="1">VERIFIED score threshold = 0.85</text>
+<line x1="100" y1="439" x2="1545" y2="439" stroke="#444444" stroke-width="1.5" opacity="1" stroke-dasharray="8 6"/>
+<text x="110" y="430" font-size="16" font-weight="400" fill="#444444" text-anchor="start" opacity="1">SUSPICIOUS score threshold = 0.60</text>
+<circle cx="131.41304347826087" cy="245" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="131.41304347826087" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 131.41304347826087 754)">G01</text>
+<circle cx="194.23913043478262" cy="245" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="194.23913043478262" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 194.23913043478262 754)">G02</text>
+<circle cx="257.0652173913044" cy="245" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="257.0652173913044" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 257.0652173913044 754)">G03</text>
+<circle cx="319.8913043478261" cy="245" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="319.8913043478261" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 319.8913043478261 754)">G04</text>
+<circle cx="382.7173913043478" cy="248.298" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="382.7173913043478" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 382.7173913043478 754)">G05</text>
+<circle cx="445.54347826086956" cy="245" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="445.54347826086956" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 445.54347826086956 754)">G06</text>
+<circle cx="508.3695652173913" cy="248.298" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="508.3695652173913" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 508.3695652173913 754)">G07</text>
+<circle cx="571.195652173913" cy="248.298" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="571.195652173913" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 571.195652173913 754)">G08</text>
+<circle cx="634.0217391304348" cy="248.298" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="634.0217391304348" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 634.0217391304348 754)">G09</text>
+<circle cx="696.8478260869565" cy="245" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="696.8478260869565" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 696.8478260869565 754)">G10</text>
+<circle cx="759.6739130434783" cy="245" r="9.450000000000001" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+<text x="759.6739130434783" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 759.6739130434783 754)">G11</text>
+<rect x="814.1" y="503.35" width="16.8" height="16.8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="822.5" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 822.5 754)">F01</text>
+<polygon points="885.3260869565217,380 895.8260869565217,390.5 885.3260869565217,401 874.8260869565217,390.5" fill="#E69F00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="885.3260869565217" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 885.3260869565217 754)">F02</text>
+<rect x="939.7521739130435" y="503.35" width="16.8" height="16.8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="948.1521739130435" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 948.1521739130435 754)">F03</text>
+<polygon points="1010.9782608695652,380 1021.4782608695652,390.5 1010.9782608695652,401 1000.4782608695652,390.5" fill="#E69F00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1010.9782608695652" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1010.9782608695652 754)">F04</text>
+<polygon points="1073.804347826087,380 1084.304347826087,390.5 1073.804347826087,401 1063.304347826087,390.5" fill="#E69F00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1073.804347826087" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1073.804347826087 754)">F05</text>
+<rect x="1128.2304347826087" y="600.35" width="16.8" height="16.8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1136.6304347826087" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1136.6304347826087 754)">F06</text>
+<rect x="1191.0565217391304" y="624.6" width="16.8" height="16.8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1199.4565217391305" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1199.4565217391305 754)">F07</text>
+<polygon points="1262.2826086956522,380 1272.7826086956522,390.5 1262.2826086956522,401 1251.7826086956522,390.5" fill="#E69F00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1262.2826086956522" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1262.2826086956522 754)">F08</text>
+<rect x="1316.708695652174" y="503.35" width="16.8" height="16.8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1325.108695652174" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1325.108695652174 754)">F09</text>
+<polygon points="1387.9347826086957,257.004 1397.3847826086958,275.904 1378.4847826086957,275.904" fill="#0072B2" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1387.9347826086957" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1387.9347826086957 754)">U01</text>
+<polygon points="1450.7608695652175,234.5 1460.2108695652175,253.4 1441.3108695652174,253.4" fill="#0072B2" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1450.7608695652175" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1450.7608695652175 754)">U02</text>
+<polygon points="1513.5869565217392,312.1 1524.0869565217392,322.6 1513.5869565217392,333.1 1503.0869565217392,322.6" fill="#E69F00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1513.5869565217392" y="754" font-size="16" font-weight="400" fill="#333333" text-anchor="end" opacity="1" transform="rotate(-45 1513.5869565217392 754)">B01</text>
+<text x="72" y="872" font-size="17" font-weight="400" fill="#666666" text-anchor="start" opacity="1">B01 (exact duplicate) is reported but not scored. U01/U02 score high but are INCONCLUSIVE because no trusted record or issuer channel is available.</text>
+</svg>

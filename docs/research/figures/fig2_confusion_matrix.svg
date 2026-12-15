@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1600" height="900" fill="#ffffff"/>
+<text x="72" y="54" font-size="34" font-weight="700" fill="#1a1a1a" text-anchor="start" opacity="1">Confusion matrix of AMTVM verification decisions</text>
+<text x="72" y="90" font-size="20" font-weight="400" fill="#555555" text-anchor="start" opacity="1">Scored synthetic evaluation cases (n = 22). Cell numbers are case counts; percentages are row-normalised.</text>
+<text x="910" y="140" font-size="21" font-weight="600" fill="#333333" text-anchor="middle" opacity="1">Predicted class</text>
+<text x="52" y="460" font-size="21" font-weight="600" fill="#333333" text-anchor="middle" opacity="1" transform="rotate(-90 52 460)">Expected class</text>
+<text x="510" y="182" font-size="23" font-weight="700" fill="#1a1a1a" text-anchor="middle" opacity="1">ACCEPT</text>
+<text x="910" y="182" font-size="23" font-weight="700" fill="#1a1a1a" text-anchor="middle" opacity="1">REJECT</text>
+<text x="1310" y="182" font-size="23" font-weight="700" fill="#1a1a1a" text-anchor="middle" opacity="1">UNVERIFIABLE</text>
+<text x="282" y="286" font-size="23" font-weight="700" fill="#1a1a1a" text-anchor="end" opacity="1">GENUINE</text>
+<text x="282" y="312" font-size="17" font-weight="400" fill="#555555" text-anchor="end" opacity="1">11 expected</text>
+<rect x="310" y="205" width="396" height="166" rx="4" fill="#08519C" stroke="none" stroke-width="0"/>
+<text x="508" y="288" font-size="58" font-weight="700" fill="#ffffff" text-anchor="middle" opacity="1">11</text>
+<text x="508" y="324" font-size="16" font-weight="400" fill="#ffffff" text-anchor="middle" opacity="0.92">100.0% of row</text>
+<rect x="710" y="205" width="396" height="166" rx="4" fill="#F7FBFF" stroke="none" stroke-width="0"/>
+<text x="908" y="288" font-size="58" font-weight="700" fill="#5b6770" text-anchor="middle" opacity="1">0</text>
+<rect x="1110" y="205" width="396" height="166" rx="4" fill="#F7FBFF" stroke="none" stroke-width="0"/>
+<text x="1308" y="288" font-size="58" font-weight="700" fill="#5b6770" text-anchor="middle" opacity="1">0</text>
+<text x="282" y="456" font-size="23" font-weight="700" fill="#1a1a1a" text-anchor="end" opacity="1">FRAUDULENT</text>
+<text x="282" y="482" font-size="17" font-weight="400" fill="#555555" text-anchor="end" opacity="1">9 expected</text>
+<rect x="310" y="375" width="396" height="166" rx="4" fill="#F7FBFF" stroke="none" stroke-width="0"/>
+<text x="508" y="458" font-size="58" font-weight="700" fill="#5b6770" text-anchor="middle" opacity="1">0</text>
+<rect x="710" y="375" width="396" height="166" rx="4" fill="#08519C" stroke="none" stroke-width="0"/>
+<text x="908" y="458" font-size="58" font-weight="700" fill="#ffffff" text-anchor="middle" opacity="1">9</text>
+<text x="908" y="494" font-size="16" font-weight="400" fill="#ffffff" text-anchor="middle" opacity="0.92">100.0% of row</text>
+<rect x="1110" y="375" width="396" height="166" rx="4" fill="#F7FBFF" stroke="none" stroke-width="0"/>
+<text x="1308" y="458" font-size="58" font-weight="700" fill="#5b6770" text-anchor="middle" opacity="1">0</text>
+<text x="282" y="626" font-size="23" font-weight="700" fill="#1a1a1a" text-anchor="end" opacity="1">UNVERIFIABLE</text>
+<text x="282" y="652" font-size="17" font-weight="400" fill="#555555" text-anchor="end" opacity="1">2 expected</text>
+<rect x="310" y="545" width="396" height="166" rx="4" fill="#F7FBFF" stroke="none" stroke-width="0"/>
+<text x="508" y="628" font-size="58" font-weight="700" fill="#5b6770" text-anchor="middle" opacity="1">0</text>
+<rect x="710" y="545" width="396" height="166" rx="4" fill="#F7FBFF" stroke="none" stroke-width="0"/>
+<text x="908" y="628" font-size="58" font-weight="700" fill="#5b6770" text-anchor="middle" opacity="1">0</text>
+<rect x="1110" y="545" width="396" height="166" rx="4" fill="#C6DBEF" stroke="none" stroke-width="0"/>
+<text x="1308" y="628" font-size="58" font-weight="700" fill="#102A43" text-anchor="middle" opacity="1">2</text>
+<text x="1308" y="664" font-size="16" font-weight="400" fill="#102A43" text-anchor="middle" opacity="0.92">100.0% of row</text>
+<text x="310" y="772" font-size="23" font-weight="700" fill="#1a1a1a" text-anchor="start" opacity="1">Three-class accuracy: 22 / 22 = 100.0%   (95% Wilson CI: 85.1% - 100.0%)</text>
+<text x="310" y="809" font-size="18" font-weight="400" fill="#555555" text-anchor="start" opacity="1">ACCEPT = VERIFIED; REJECT = SUSPICIOUS or REQUIRES_MANUAL_REVIEW; UNVERIFIABLE = INCONCLUSIVE.</text>
+<text x="72" y="870" font-size="17" font-weight="400" fill="#666666" text-anchor="start" opacity="1">Every off-diagonal cell is zero. The two unverifiable cases are correctly reported as INCONCLUSIVE rather than rejected as fraudulent.</text>
+</svg>
