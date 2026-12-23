@@ -72,7 +72,8 @@ app:
       expiry-minutes: 30
   mail:
     # Default sender. Configure spring.mail.* in application-local.yml to send real email.
-    from: ${MAIL_FROM:no-reply@amtvm.local}
+    # The sender address must be verified in Brevo (currently amtvmverifier@gmail.com).
+    from: ${MAIL_FROM:amtvmverifier@gmail.com}
   storage:
     # Relative paths are resolved against the backend working directory.
     # This folder is git-ignored because it contains uploaded student documents.

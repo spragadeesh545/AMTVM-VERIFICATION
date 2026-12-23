@@ -358,7 +358,10 @@ every previously issued JWT.
 If SMTP is not configured, the reset link is written to the backend log and the
 interface shows a clearly labelled **demo reset link** instead of claiming an email was
 sent. To send real email, add `spring.mail.*` settings to `application-local.yml` (an
-example is included) and set `app.auth.reset.expose-link` to `false`.
+example is included) and set `app.auth.reset.expose-link` to `false`. The `app.mail.from`
+address must be a sender verified in your Brevo account (the default is
+`amtvmverifier@gmail.com`). Never commit `application-local.yml` — it contains the SMTP
+key, database password and JWT secret.
 
 ### Administration, trusted records and the shared library
 
